@@ -20,6 +20,12 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0
           export ALSOFT_DRIVERS=null
+          # If the world gets stuck loading, write down what the game was doing
+          (while sleep 5; do
+            if [ "$(grep -c 'World loading finished' test.log 2>/dev/null)" -gt 700 ]; then
+              for p in $(pgrep -f KnotClient; pgrep -f devlaunchinjector); do jstack "$p" > stuck.txt 2>/dev/null && [ -s stuck.txt ] && cat stuck.txt && exit; done
+            fi
+          done) &
           for try in 1 2 3; do
             xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest 2>&1 | tee test.log && exit 0
             grep -q "Timeout loading world" test.log || exit 1 # only a slow computer gets another try
