@@ -14,7 +14,7 @@ final class Tsunami {
 	private static final int QUIET = Block.NOTIFY_LISTENERS | Block.FORCE_STATE_AND_SKIP_CALLBACKS_AND_DROPS | Block.SKIP_BLOCK_ADDED_CALLBACK;
 	private static final double SPEED = 0.25; // 5 blocks a second: walking gets you caught, sprinting saves you
 
-	private final Set<Long> water = new HashSet<>(), everything = new HashSet<>();
+	private final Set<Long> water = new HashSet<>(), everything = new HashSet<>(), natural = new HashSet<>();
 	private ServerWorld world;
 	private double x, z, dx, dz, baseY;
 
@@ -72,6 +72,10 @@ final class Tsunami {
 		for (long l : want) {
 			BlockPos pos = BlockPos.fromLong(l);
 			if (!water.contains(l) && !world.isOutOfHeightLimit(pos) && world.getBlockState(pos).isAir()) {
+				for (Direction d : Direction.values()) { // remember rivers and lakes, so they are left alone
+					BlockPos next = pos.offset(d);
+					if (!everything.contains(next.asLong()) && world.getBlockState(next).isOf(Blocks.WATER)) natural.add(next.asLong());
+				}
 				world.setBlockState(pos, source, QUIET);
 				water.add(l);
 				everything.add(l);
@@ -81,6 +85,11 @@ final class Tsunami {
 
 	private void remove(BlockPos pos) {
 		if (world.getBlockState(pos).isOf(Blocks.WATER)) world.setBlockState(pos, Blocks.AIR.getDefaultState(), QUIET);
+	}
+
+	private boolean touchesWave(BlockPos pos) {
+		for (Direction d : Direction.values()) if (everything.contains(pos.offset(d).asLong())) return true;
+		return false;
 	}
 
 	/** Takes back all water, plus any that leaked out because something next to the wave changed. */
@@ -93,7 +102,8 @@ final class Tsunami {
 			while (!check.isEmpty() && seen.size() < 60_000) {
 				BlockPos pos = check.poll();
 				BlockState here = world.getBlockState(pos);
-				boolean leaked = here.isOf(Blocks.WATER) && (everything.contains(pos.asLong()) || !here.getFluidState().isStill());
+				boolean leaked = here.isOf(Blocks.WATER) && !natural.contains(pos.asLong())
+						&& (everything.contains(pos.asLong()) || !here.getFluidState().isStill() || touchesWave(pos));
 				if (leaked) remove(pos);
 				if (leaked || everything.contains(pos.asLong()))
 					for (Direction d : Direction.values()) {
@@ -104,6 +114,7 @@ final class Tsunami {
 		}
 		water.clear();
 		everything.clear();
+		natural.clear();
 		world = null;
 	}
 }
