@@ -35,3 +35,8 @@ java {
 	sourceCompatibility = JavaVersion.VERSION_21
 	targetCompatibility = JavaVersion.VERSION_21
 }
+
+// The test tool's packet tracker sometimes freezes, and its own error message says to turn it off
+loom.runs.configureEach {
+	property 'fabric.client.gametest.disableNetworkSynchronizer', 'true'
+}
