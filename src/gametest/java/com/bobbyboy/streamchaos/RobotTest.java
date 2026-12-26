@@ -12,7 +12,11 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.block.Blocks;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 
 /** Opens the real game and tries everything. */
@@ -36,6 +40,23 @@ public class RobotTest implements FabricClientGameTest {
 			int n = 0;
 			for (int x = -45; x <= 45; x++) for (int z = -45; z <= 45; z++) for (int y = -5; y <= 10; y++)
 				if (player(s).getEntityWorld().getBlockState(p.up(y).add(x, 0, z)).isOf(Blocks.WATER)) n++;
+			return n;
+		});
+	}
+
+	private static int count(TestSingleplayerContext w, String type) {
+		return w.getServer().computeOnServer(s -> {
+			int n = 0;
+			for (Entity e : ((ServerWorld) player(s).getEntityWorld()).iterateEntities()) if (Registries.ENTITY_TYPE.getId(e.getType()).getPath().equals(type)) n++;
+			return n;
+		});
+	}
+	private static int ground(TestSingleplayerContext w) {
+		return w.getServer().computeOnServer(s -> {
+			var world = player(s).getEntityWorld();
+			int n = 0, cx = player(s).getBlockPos().getX() & ~15, cz = player(s).getBlockPos().getZ() & ~15;
+			for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) for (int y = world.getBottomY(); y < world.getBottomY() + 30; y++)
+				if (!world.getBlockState(new BlockPos(cx + x, y, cz + z)).isAir()) n++;
 			return n;
 		});
 	}
@@ -120,8 +141,16 @@ public class RobotTest implements FabricClientGameTest {
 				c.waitTicks(e.id.equals("leave_me") || e.id.equals("anvils") ? 60 : 25);
 				if (e.client || e.id.equals("leave_me") || e.id.equals("zombie_party") || e.id.equals("giant") || e.id.equals("tiny")) c.takeScreenshot("event-" + e.id);
 				check(ServerSide.failures == failures, e.id);
+				if (e.id.equals("zombie_party")) check(count(w, "zombie") >= 10, "zombies came: " + count(w, "zombie"));
+				if (e.id.equals("leave_me")) check(count(w, "wandering_trader") == 1, "dirt salesman came");
+				if (e.id.equals("golem")) check(count(w, "iron_golem") == 1, "golem came");
+				if (e.id.equals("cats")) check(count(w, "cat") >= 8, "cats came");
+				if (e.id.equals("low_gravity")) check(w.getServer().computeOnServer(s -> player(s).getAttributeValue(EntityAttributes.GRAVITY)) < 0.03, "gravity is low");
+				if (e.id.equals("legs")) check(w.getServer().computeOnServer(s -> player(s).getAttributeValue(EntityAttributes.MOVEMENT_SPEED)) < 0.05, "legs are slow");
 				if (e.id.equals("tiny")) check(w.getServer().computeOnServer(s -> player(s).getHeight()) < 1, "you are tiny");
 				stop(c);
+				if (e.id.equals("leave_me")) check(count(w, "wandering_trader") == 0, "dirt salesman leaves");
+				if (e.id.equals("low_gravity")) check(w.getServer().computeOnServer(s -> player(s).getAttributeValue(EntityAttributes.GRAVITY)) > 0.07, "gravity comes back");
 				w.getServer().runCommand("kill @e[type=!player]");
 			}
 			go(c, "teleport");
@@ -132,7 +161,9 @@ public class RobotTest implements FabricClientGameTest {
 			c.waitTicks(20);
 			c.takeScreenshot("letter-chunk");
 			check(!c.computeOnClient(m -> ClientFx.letter).isEmpty(), "letter shows");
+			int ground = ground(w);
 			c.waitTicks(350);
+			check(ground > 256 && ground(w) < ground, "chunk vanishes: " + ground + " blocks, then " + ground(w));
 			check(ServerSide.failures == 0, "no event crashed");
 			c.takeScreenshot("letter-chunk-after");
 		}

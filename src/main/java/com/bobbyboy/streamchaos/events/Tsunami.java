@@ -93,7 +93,7 @@ final class Tsunami {
 			while (!check.isEmpty() && seen.size() < 60_000) {
 				BlockPos pos = check.poll();
 				BlockState here = world.getBlockState(pos);
-				boolean leaked = here.isOf(Blocks.WATER) && !here.getFluidState().isStill();
+				boolean leaked = here.isOf(Blocks.WATER) && (everything.contains(pos.asLong()) || !here.getFluidState().isStill());
 				if (leaked) remove(pos);
 				if (leaked || everything.contains(pos.asLong()))
 					for (Direction d : Direction.values()) {
