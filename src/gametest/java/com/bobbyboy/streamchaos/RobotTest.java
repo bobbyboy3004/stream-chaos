@@ -1,0 +1,142 @@
+package com.bobbyboy.streamchaos;
+
+import com.bobbyboy.streamchaos.chat.Alert;
+import com.bobbyboy.streamchaos.chat.Platform;
+import com.bobbyboy.streamchaos.events.ChaosEvent;
+import com.bobbyboy.streamchaos.events.Events;
+import com.bobbyboy.streamchaos.events.Srv;
+import com.bobbyboy.streamchaos.gui.AlertsScreen;
+import com.bobbyboy.streamchaos.gui.EventsScreen;
+import com.bobbyboy.streamchaos.gui.StreamScreen;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.block.Blocks;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.math.BlockPos;
+
+/** Opens the real game and tries everything. */
+public class RobotTest implements FabricClientGameTest {
+	private int bad;
+
+	private void check(boolean ok, String what) {
+		System.out.println("[ROBOT] " + (ok ? "ok   " : "FAIL ") + what);
+		if (!ok) bad++;
+	}
+
+	private static ServerPlayerEntity player(net.minecraft.server.MinecraftServer s) { return (ServerPlayerEntity) s.getPlayerManager().getPlayerList().get(0); }
+	private static void go(ClientGameTestContext c, String id) { c.runOnClient(m -> StreamChaos.ENGINE.trigger(m, Events.byId(id))); }
+	private static void stop(ClientGameTestContext c) { c.runOnClient(m -> StreamChaos.ENGINE.stopEverything(m)); c.waitTicks(3); }
+	private static int items(TestSingleplayerContext w) {
+		return w.getServer().computeOnServer(s -> { int n = 0; var inv = player(s).getInventory(); for (int i = 0; i < inv.size(); i++) n += inv.getStack(i).getCount(); return n; });
+	}
+	private static int water(TestSingleplayerContext w) {
+		return w.getServer().computeOnServer(s -> {
+			BlockPos p = player(s).getBlockPos();
+			int n = 0;
+			for (int x = -45; x <= 45; x++) for (int z = -45; z <= 45; z++) for (int y = -5; y <= 10; y++)
+				if (player(s).getEntityWorld().getBlockState(p.up(y).add(x, 0, z)).isOf(Blocks.WATER)) n++;
+			return n;
+		});
+	}
+
+	@Override public void runTest(ClientGameTestContext c) {
+		Srv.loud = true;
+		c.clickScreenButton("menu.options");
+		c.takeScreenshot("options");
+		c.clickScreenButton("Stream...");
+		c.waitForScreen(StreamScreen.class);
+		c.runOnClient(m -> { StreamChaos.CONFIG.setMulti(true); StreamChaos.CONFIG.toggle(Platform.TWITCH); StreamChaos.CONFIG.toggle(Platform.TIKTOK); });
+		c.setScreen(() -> new StreamScreen(null));
+		c.waitTicks(2);
+		c.takeScreenshot("stream-menu");
+		c.setScreen(() -> new EventsScreen(null));
+		c.waitTicks(2);
+		c.takeScreenshot("events-menu");
+		c.setScreen(() -> new AlertsScreen(null));
+		c.waitTicks(2);
+		c.takeScreenshot("alerts-menu");
+		c.runOnClient(m -> StreamChaos.CONFIG.platforms.clear());
+		c.setScreen(() -> new net.minecraft.client.gui.screen.TitleScreen());
+
+		try (TestSingleplayerContext w = c.worldBuilder().create()) {
+			w.getClientWorld().waitForChunksRender();
+			for (String cmd : new String[] {"gamemode survival @a", "difficulty normal", "effect give @a resistance infinite 255 true", "effect give @a regeneration infinite 5 true", "give @a dirt 64", "give @a diamond 5"}) w.getServer().runCommand(cmd);
+			c.waitTicks(10);
+
+			// Voting panel and cards
+			c.runOnClient(m -> StreamChaos.ENGINE.testMode = true);
+			c.waitTicks(260);
+			check(c.computeOnClient(m -> StreamChaos.ENGINE.phase) == Engine.Phase.VOTING, "a vote starts");
+			c.runOnClient(m -> {
+				Alerts.add(new Alert(Alert.Kind.DONATION, "Test", 0, "Big Fan", "donated $100.00", 100, "Keep going! Please vote for the tsunami again chat"));
+				Alerts.add(new Alert(Alert.Kind.DONATION, "Test", 0, "Chris", "donated $5.00", 5, "Can you say hi to my dog?"));
+				Alerts.add(Alert.follow(Platform.TWITCH, "NewFan"));
+			});
+			c.waitTicks(40);
+			c.takeScreenshot("vote-and-cards");
+			check(c.computeOnClient(m -> Alerts.SHOWN.size()) == 3, "donation and follow cards show");
+			c.runOnClient(m -> StreamChaos.ENGINE.testMode = false);
+			stop(c);
+
+			// Chat takes over
+			go(c, "take_control");
+			c.waitTicks(TakeControl.INTRO + 5);
+			c.runOnClient(m -> { TakeControl.stop(); TakeControl.start(); TakeControl.ticks = TakeControl.INTRO; });
+			double[] before = c.computeOnClient(m -> new double[] {m.player.getX(), m.player.getZ(), m.player.getYaw()});
+			for (int i = 0; i < 3; i++) { c.runOnClient(m -> { TakeControl.command("walk forwards"); TakeControl.command("look right"); }); c.waitTicks(10); }
+			c.takeScreenshot("take-control");
+			double[] after = c.computeOnClient(m -> new double[] {m.player.getX(), m.player.getZ(), m.player.getYaw()});
+			check(Math.hypot(after[0] - before[0], after[1] - before[1]) > 1, "chat can walk: moved " + Math.hypot(after[0] - before[0], after[1] - before[1]));
+			check(Math.abs(after[2] - before[2]) > 10, "chat can look: turned " + (after[2] - before[2]));
+			stop(c);
+			check(c.computeOnClient(m -> !TakeControl.active), "you get control back");
+
+			// Inventory goes away and comes back
+			int had = items(w);
+			go(c, "where_block");
+			c.waitTicks(10);
+			check(had >= 69 && items(w) == 0, "inventory hides (" + had + " items)");
+			stop(c);
+			c.waitTicks(30);
+			check(items(w) == had, "inventory comes back");
+
+			// Tsunami arrives and cleans up after itself
+			go(c, "water_flow");
+			c.waitTicks(70);
+			int wet = water(w);
+			c.takeScreenshot("tsunami");
+			stop(c);
+			c.waitTicks(20);
+			check(wet > 100, "tsunami has water: " + wet);
+			check(water(w) == 0, "tsunami leaves no water: " + water(w));
+
+			// The rest
+			for (ChaosEvent e : Events.ALL) {
+				if (e.id.equals("take_control") || e.id.equals("where_block") || e.id.equals("water_flow") || e.id.equals("letter_chunk") || e.id.equals("teleport")) continue;
+				System.out.println("[ROBOT] trying " + e.id);
+				int failures = ServerSide.failures;
+				go(c, e.id);
+				c.waitTicks(e.id.equals("leave_me") || e.id.equals("anvils") ? 60 : 25);
+				if (e.client || e.id.equals("leave_me") || e.id.equals("zombie_party") || e.id.equals("giant") || e.id.equals("tiny")) c.takeScreenshot("event-" + e.id);
+				check(ServerSide.failures == failures, e.id);
+				if (e.id.equals("tiny")) check(w.getServer().computeOnServer(s -> player(s).getHeight()) < 1, "you are tiny");
+				stop(c);
+				w.getServer().runCommand("kill @e[type=!player]");
+			}
+			go(c, "teleport");
+			c.waitTicks(40);
+
+			// Last, because it eats the ground
+			go(c, "letter_chunk");
+			c.waitTicks(20);
+			c.takeScreenshot("letter-chunk");
+			check(!c.computeOnClient(m -> ClientFx.letter).isEmpty(), "letter shows");
+			c.waitTicks(350);
+			check(ServerSide.failures == 0, "no event crashed");
+			c.takeScreenshot("letter-chunk-after");
+		}
+		System.out.println("[ROBOT] finished, " + bad + " problems");
+		if (bad > 0) throw new AssertionError(bad + " checks failed, look for [ROBOT] FAIL");
+	}
+}

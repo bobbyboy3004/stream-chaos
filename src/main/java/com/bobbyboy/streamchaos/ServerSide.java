@@ -24,6 +24,7 @@ final class ServerSide {
 	private static final List<Running> RUNNING = new ArrayList<>();
 	private static final Set<UUID> CLEANED = new HashSet<>();
 	private static volatile UUID streamer;
+	static volatile int failures;
 
 	static void register() {
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> { RUNNING.clear(); CLEANED.clear(); InventoryVault.worldOpened(); });
@@ -84,6 +85,7 @@ final class ServerSide {
 		} catch (Exception ex) {
 			System.err.println("[Stream Chaos] Event '" + e.name + "' failed: " + ex);
 			ex.printStackTrace();
+			failures++;
 			return false;
 		}
 	}

@@ -14,3 +14,15 @@ jobs:
         with:
           name: stream-chaos-jar
           path: build/libs/
+      - name: try every event in the real game
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0
+          ALSOFT_DRIVERS=null xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest --stacktrace
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-pictures
+          path: |
+            build/run/**/screenshots/
+            build/run/**/logs/
+            run/**/screenshots/

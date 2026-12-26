@@ -11,6 +11,8 @@ import net.minecraft.util.math.BlockPos;
 /** Helper handed to events that change the world. Only used on the server thread. */
 public final class Srv {
 	public static final Random RANDOM = new Random();
+	/** Test runs turn this on so that a command with a typo shows up in the log. */
+	public static boolean loud;
 	public final MinecraftServer server;
 	public final UUID uuid;
 
@@ -18,11 +20,11 @@ public final class Srv {
 
 	/** Null while the player is offline. */
 	public ServerPlayerEntity player() { return server.getPlayerManager().getPlayer(uuid); }
-	public ServerWorld world() { return player().getServerWorld(); }
+	public ServerWorld world() { return (ServerWorld) player().getEntityWorld(); }
 
 	/** Runs a command as the server, standing where the player is. Works even when cheats are off. */
 	public void cmd(String command) {
-		server.getCommandManager().parseAndExecute(server.getCommandSource().withSilent(), "execute as " + uuid + " at @s run " + command);
+		server.getCommandManager().parseAndExecute(loud ? server.getCommandSource() : server.getCommandSource().withSilent(), "execute as " + uuid + " at @s run " + command);
 	}
 
 	public void effect(String id, int seconds, int level) { cmd("effect give @s minecraft:" + id + " " + seconds + " " + level + " true"); }
