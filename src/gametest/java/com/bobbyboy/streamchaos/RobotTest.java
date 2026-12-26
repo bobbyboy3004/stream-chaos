@@ -125,7 +125,7 @@ public class RobotTest implements FabricClientGameTest {
 			// Tsunami arrives and cleans up after itself
 			w.getServer().runCommand("execute at @a run setblock ~8 ~-1 ~8 water"); // a natural pond that has to survive
 			c.waitTicks(5);
-			int pond = water(w);
+			BlockPos pond = w.getServer().computeOnServer(s -> player(s).getBlockPos().add(8, -1, 8));
 			for (int time : new int[] {70, 200, 420}) {
 				go(c, "water_flow");
 				c.waitTicks(time);
@@ -133,8 +133,15 @@ public class RobotTest implements FabricClientGameTest {
 				if (time == 70) c.takeScreenshot("tsunami");
 				stop(c);
 				c.waitTicks(40);
-				check(wet > 100, "tsunami has water after " + time + " ticks: " + wet);
-				check(water(w) == pond, "tsunami leaves only the pond (" + pond + "): " + water(w));
+				int near = water(w);
+				check(near <= 1, "no tsunami water left around the player: " + near);
+								check(wet > 100, "tsunami has water after " + time + " ticks: " + wet);
+				boolean kept = w.getServer().computeOnServer(s -> player(s).getEntityWorld().getBlockState(pond).isOf(Blocks.WATER));
+				double pushed = w.getServer().computeOnServer(s -> Math.sqrt(player(s).squaredDistanceTo(pond.getX(), pond.getY(), pond.getZ())));
+				check(kept, "the pond is still there (player is " + Math.round(pushed) + " blocks away)");
+				w.getServer().runCommand("execute at @a run tp @a " + (pond.getX() - 8) + " " + (pond.getY() + 1) + " " + (pond.getZ() - 8));
+				c.waitTicks(20);
+				check(water(w) == 1, "no tsunami water left around the start: " + (water(w) - 1));
 			}
 
 			// The rest
