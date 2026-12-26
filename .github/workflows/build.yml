@@ -15,9 +15,15 @@ jobs:
           name: stream-chaos-jar
           path: build/libs/
       - name: try every event in the real game
+        shell: bash
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0
-          ALSOFT_DRIVERS=null xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest --stacktrace
+          export ALSOFT_DRIVERS=null
+          for try in 1 2 3; do
+            xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest 2>&1 | tee test.log && exit 0
+            grep -q "Timeout loading world" test.log || exit 1 # only a slow computer gets another try
+          done
+          exit 1
       - uses: actions/upload-artifact@v7
         if: always()
         with:
