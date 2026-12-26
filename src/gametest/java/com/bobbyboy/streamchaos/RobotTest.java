@@ -123,14 +123,19 @@ public class RobotTest implements FabricClientGameTest {
 			check(items(w) == had, "inventory comes back");
 
 			// Tsunami arrives and cleans up after itself
-			go(c, "water_flow");
-			c.waitTicks(70);
-			int wet = water(w);
-			c.takeScreenshot("tsunami");
-			stop(c);
-			c.waitTicks(20);
-			check(wet > 100, "tsunami has water: " + wet);
-			check(water(w) == 0, "tsunami leaves no water: " + water(w));
+			w.getServer().runCommand("execute at @a run setblock ~8 ~-1 ~8 water"); // a natural pond that has to survive
+			c.waitTicks(5);
+			int pond = water(w);
+			for (int time : new int[] {70, 200, 420}) {
+				go(c, "water_flow");
+				c.waitTicks(time);
+				int wet = water(w);
+				if (time == 70) c.takeScreenshot("tsunami");
+				stop(c);
+				c.waitTicks(40);
+				check(wet > 100, "tsunami has water after " + time + " ticks: " + wet);
+				check(water(w) == pond, "tsunami leaves only the pond (" + pond + "): " + water(w));
+			}
 
 			// The rest
 			for (ChaosEvent e : Events.ALL) {

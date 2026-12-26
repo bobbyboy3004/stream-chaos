@@ -14,7 +14,8 @@ final class Tsunami {
 	private static final int QUIET = Block.NOTIFY_LISTENERS | Block.FORCE_STATE_AND_SKIP_CALLBACKS_AND_DROPS | Block.SKIP_BLOCK_ADDED_CALLBACK;
 	private static final double SPEED = 0.25; // 5 blocks a second: walking gets you caught, sprinting saves you
 
-	private final Set<Long> water = new HashSet<>(), everything = new HashSet<>(), natural = new HashSet<>();
+	private final Set<Long> water = new HashSet<>(), everything = new HashSet<>(), natural = new HashSet<>(), columns = new HashSet<>();
+	private static final int REACH = 21, DEEP = 40, TALL = 14; // further than spilled water can get
 	private ServerWorld world;
 	private double x, z, dx, dz, baseY;
 
@@ -56,7 +57,20 @@ final class Tsunami {
 		}
 	}
 
+	/** Remembers rivers and lakes before the wave gets near them, so they are left alone. */
+	private void lookAhead() {
+		int cx = (int) Math.floor(x), cz = (int) Math.floor(z), cy = (int) Math.floor(baseY);
+		for (int bx = cx - REACH; bx <= cx + REACH; bx++) for (int bz = cz - REACH; bz <= cz + REACH; bz++) {
+			if (!columns.add(BlockPos.asLong(bx, 0, bz))) continue;
+			for (int y = cy - DEEP; y <= cy + TALL; y++) {
+				BlockPos pos = new BlockPos(bx, y, bz);
+				if (world.getBlockState(pos).isOf(Blocks.WATER)) natural.add(pos.asLong());
+			}
+		}
+	}
+
 	private void move() {
+		lookAhead();
 		Set<Long> want = new HashSet<>();
 		for (double side = -9; side <= 9; side += 0.5) for (double back = 0; back <= 5; back += 0.5) {
 			int bx = (int) Math.floor(x - dx * back - dz * side), bz = (int) Math.floor(z - dz * back + dx * side);
@@ -72,10 +86,6 @@ final class Tsunami {
 		for (long l : want) {
 			BlockPos pos = BlockPos.fromLong(l);
 			if (!water.contains(l) && !world.isOutOfHeightLimit(pos) && world.getBlockState(pos).isAir()) {
-				for (Direction d : Direction.values()) { // remember rivers and lakes, so they are left alone
-					BlockPos next = pos.offset(d);
-					if (!everything.contains(next.asLong()) && world.getBlockState(next).isOf(Blocks.WATER)) natural.add(next.asLong());
-				}
 				world.setBlockState(pos, source, QUIET);
 				water.add(l);
 				everything.add(l);
@@ -85,11 +95,6 @@ final class Tsunami {
 
 	private void remove(BlockPos pos) {
 		if (world.getBlockState(pos).isOf(Blocks.WATER)) world.setBlockState(pos, Blocks.AIR.getDefaultState(), QUIET);
-	}
-
-	private boolean touchesWave(BlockPos pos) {
-		for (Direction d : Direction.values()) if (everything.contains(pos.offset(d).asLong())) return true;
-		return false;
 	}
 
 	/** Takes back all water, plus any that leaked out because something next to the wave changed. */
@@ -102,8 +107,9 @@ final class Tsunami {
 			while (!check.isEmpty() && seen.size() < 60_000) {
 				BlockPos pos = check.poll();
 				BlockState here = world.getBlockState(pos);
+				// Grass dies under the wave, which wakes the water up and makes it spill. Anything that wasn't there before goes.
 				boolean leaked = here.isOf(Blocks.WATER) && !natural.contains(pos.asLong())
-						&& (everything.contains(pos.asLong()) || !here.getFluidState().isStill() || touchesWave(pos));
+						&& (columns.contains(BlockPos.asLong(pos.getX(), 0, pos.getZ())) || !here.getFluidState().isStill());
 				if (leaked) remove(pos);
 				if (leaked || everything.contains(pos.asLong()))
 					for (Direction d : Direction.values()) {
@@ -115,6 +121,7 @@ final class Tsunami {
 		water.clear();
 		everything.clear();
 		natural.clear();
+		columns.clear();
 		world = null;
 	}
 }
