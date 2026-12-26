@@ -127,6 +127,7 @@ public final class TakeControl {
 		long now = System.nanoTime();
 		double seconds = lastFrame == 0 ? 0 : Math.min(0.1, (now - lastFrame) / 1e9);
 		lastFrame = now;
+		if (ClientFx.spin && !paused && player != null) player.changeLookDirection(70 * (1 + ClientFx.level) * seconds / 0.15, 0);
 		if (!inCharge() || paused || player == null || (turn == 0 && tilt == 0)) return;
 		double most = DEGREES_PER_SECOND * seconds;
 		double x = Math.max(-most, Math.min(most, turn)), y = Math.max(-most, Math.min(most, tilt));

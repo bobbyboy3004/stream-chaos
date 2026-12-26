@@ -45,7 +45,7 @@ public class TwitchChat extends ChatSource {
 					int text = line.indexOf(" :", at);
 					if (text < 0) continue;
 					String said = line.substring(text + 2);
-					chat(line.substring(1, bang), said);
+					chat(line.substring(1, bang), tag(tags, "display-name"), said);
 					String bits = tag(tags, "bits");
 					if (bits.matches("\\d{1,9}")) {
 						String name = tag(tags, "display-name").isEmpty() ? line.substring(1, bang) : tag(tags, "display-name");

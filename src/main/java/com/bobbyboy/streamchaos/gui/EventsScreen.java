@@ -14,6 +14,7 @@ public class EventsScreen extends Screen {
 	private static final int PER_PAGE = 14;
 	private final Screen parent;
 	private int page;
+	private static int hell;
 
 	public EventsScreen(Screen parent) {
 		super(Text.literal("Events"));
@@ -34,14 +35,15 @@ public class EventsScreen extends Screen {
 				if (on) StreamChaos.CONFIG.disabledEvents.add(e.id); else StreamChaos.CONFIG.disabledEvents.remove(e.id);
 				clearAndInit();
 			});
-			ButtonWidget go = button(x + 119, y, 34, "Try", "Make this happen right now", () -> {
+			ButtonWidget go = button(x + 119, y, 34, hell == 0 ? "Try" : "Hell", "Make this happen right now", () -> {
 				StreamChaos.save();
-				StreamChaos.ENGINE.trigger(client, e);
+				StreamChaos.ENGINE.trigger(client, e, hell);
 				client.setScreen(null);
 			});
 			go.active = client.world != null && Engine.allowed(client) && (e.client || client.getServer() != null);
 		}
 		button(left, 190, 80, "< Back", "Previous page", () -> { page = Math.max(0, page - 1); clearAndInit(); }).active = page > 0;
+		button(width / 2 - 72, 213, 144, new String[] {"Difficulty: Normal", "Difficulty: Super Chaos", "Difficulty: Donate Chaos"}[hell], "How hard the event is when you press the button next to it", () -> { hell = (hell + 1) % 3; clearAndInit(); });
 		button(width / 2 - 72, 190, 144, "Done", "Save and go back", this::close);
 		button(left + 230, 190, 80, "Next >", "Next page", () -> { page = Math.min(pages - 1, page + 1); clearAndInit(); }).active = page < pages - 1;
 	}

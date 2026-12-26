@@ -15,11 +15,16 @@ public final class Alerts {
 		public final List<String> lines;
 		public int left;
 		public float slide;
+		/** Ticks left in the middle of the screen, for donations of $10 or more. */
+		public int middle;
+		/** 1 in the middle, 0 in the corner. */
+		public float big;
 		Card(Alert alert, int ticks, List<String> lines) { this.alert = alert; this.total = this.left = ticks; this.lines = lines; }
 		public int height() { return 36 + lines.size() * 10 + (alert.kind() == Alert.Kind.DONATION ? 8 : 0); }
 	}
 
-	public static final int WIDTH = 190;
+	public static final int WIDTH = 190, MIDDLE = 100;
+	public static final double MIDDLE_USD = 10;
 	private static final int FOLLOW_SECONDS = 8, GAP = 7;
 	/** Dollars and seconds. In between, the time grows smoothly. */
 	private static final double[][] TIMES = {{1, 20}, {5, 30}, {10, 40}, {20, 60}, {50, 90}, {100, 120}, {500, 300}};
@@ -67,10 +72,12 @@ public final class Alerts {
 
 	public static void tick(MinecraftClient client, ChaosConfig config) {
 		for (Alert a; (a = INBOX.poll()) != null;) {
+			if (a.kind() == Alert.Kind.DONATION) StreamChaos.ENGINE.donated(a);
 			if (a.kind() == Alert.Kind.DONATION ? config.donations : config.follows) (a.kind() == Alert.Kind.DONATION ? DONATIONS : FOLLOWS).addLast(a);
 		}
 		for (Card c : SHOWN) {
-			c.left--;
+			if (c.middle > 0) c.middle--; else c.left--;
+			c.big += ((c.middle > 0 ? 1 : 0) - c.big) * 0.2f;
 			c.slide += ((c.left > 10 ? 1 : 0) - c.slide) * 0.28f;
 		}
 		SHOWN.removeIf(c -> c.left <= 0);
@@ -81,18 +88,24 @@ public final class Alerts {
 			if (c.alert.kind() == Alert.Kind.FOLLOW) following = true;
 			else used += c.height() + GAP;
 		}
-		if (!DONATIONS.isEmpty()) {
+		float size = config.cardSize / 100f;
+		if (!DONATIONS.isEmpty() && SHOWN.size() < config.maxCards && SHOWN.stream().noneMatch(c -> c.middle > 0)) {
 			Card next = card(client.textRenderer, DONATIONS.peekFirst(), seconds(DONATIONS.peekFirst().usd()) * 20);
 			// Leaves room for a follow card and your hotbar
-			if (used == 0 || used + next.height() < client.getWindow().getScaledHeight() - 100) {
+			if (used == 0 || (used + next.height()) * size < client.getWindow().getScaledHeight() - 70) {
 				DONATIONS.removeFirst();
 				int at = 0;
 				while (at < SHOWN.size() && SHOWN.get(at).alert.kind() == Alert.Kind.DONATION) at++;
+				if (next.alert.usd() >= MIDDLE_USD) {
+					next.middle = MIDDLE;
+					next.big = next.slide = 1;
+				}
 				SHOWN.add(at, next);
 				Engine.sound(client, "entity.player.levelup", 1);
 			}
 		}
-		if (!FOLLOWS.isEmpty() && !following) { // a crowd of new followers goes by faster
+		while (FOLLOWS.size() > 30) FOLLOWS.removeFirst();
+		if (!FOLLOWS.isEmpty() && !following && SHOWN.size() < config.maxCards) { // a crowd of new followers goes by faster
 			SHOWN.add(card(client.textRenderer, FOLLOWS.removeFirst(), (FOLLOWS.size() > 3 ? 3 : FOLLOW_SECONDS) * 20));
 			Engine.sound(client, "entity.experience_orb.pickup", 1);
 		}

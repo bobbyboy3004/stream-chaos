@@ -18,31 +18,47 @@ import net.minecraft.world.World;
 
 /** Connects to chat, runs the votes, and starts whatever wins. Everything except onChat is on the client thread. */
 public final class Engine implements ChatSource.Listener {
-	public enum Phase { OFF, BREAK, VOTING, RESULT }
-	private record Msg(Platform platform, String user, String text) {}
+	/** SUPER_INTRO is the black screen before super chaos. In DONOR_PICK and DONOR_CHAOS only the donor's messages count. */
+	public enum Phase { OFF, BREAK, VOTING, RESULT, SUPER_INTRO, DONOR_PICK, DONOR_CHAOS }
+	private record Msg(Platform platform, String user, String name, String text) {}
+
+	public static final int SUPER_ROUNDS = 5, INTRO = 170, CHAOS_LENGTH = 120 * 20;
+	public static final double PICK_USD = 100, CHAOS_USD = 500;
+	private static final int PICK_LENGTH = 30 * 20, CHAOS_GAP = 6 * 20, CHAOS_SILENCE = 30 * 20;
+	private static final String[] FAKE_ORDERS = {"w", "walk forwards", "w", "a", "d", "s", "jump", "space", "look left", "look right", "look up", "look down", "turn around"};
 
 	private final ChaosConfig config;
 	private final Map<Platform, ChatSource> sources = new EnumMap<>(Platform.class);
 	private final Queue<Msg> inbox = new ConcurrentLinkedQueue<>();
 	private final Queue<String> orders = new ConcurrentLinkedQueue<>();
-	private static final String[] FAKE_ORDERS = {"w", "walk forwards", "w", "a", "d", "s", "jump", "space", "look left", "look right", "look up", "look down", "turn around"};
 	private final Deque<String> recent = new ArrayDeque<>();
-	private final Map<ChaosEvent, Integer> clientRunning = new LinkedHashMap<>();
+	private final Deque<Alert> donors = new ArrayDeque<>();
+	private final Map<ChaosEvent, int[]> clientRunning = new LinkedHashMap<>(); // {ticks done, ticks in total}
 	private final Random random = new Random();
 	private StreamlabsAlerts streamlabs;
-	private boolean connected, toldAboutServers;
+	private boolean connected, toldAboutServers, superNext;
+	private volatile boolean everyMessage;
+	private int gap, silence;
 
 	public boolean testMode;
 	public Phase phase = Phase.OFF;
 	public List<ChaosEvent> options = List.of();
 	public VoteRound round = new VoteRound(4);
 	public int ticks, phaseLength, winner;
+	/** Rounds of super chaos left, counting the one being voted on. */
+	public int superLeft;
+	/** Who is choosing right now, and what they chose last. */
+	public Alert donor;
+	public String lastPick = "";
+	/** A short message in big letters, like "SUPER CHAOS IS OVER". */
+	public String banner = "";
+	public int bannerTicks;
 
 	public Engine(ChaosConfig config) { this.config = config; }
 
-	@Override public void onChat(Platform platform, String user, String message) {
+	@Override public void onChat(Platform platform, String user, String name, String message) {
 		if (TakeControl.active && orders.size() < 500 && message.length() < 60) orders.add(message);
-		if (inbox.size() < 5000 && VoteRound.parse(message) >= 0) inbox.add(new Msg(platform, user, message));
+		if (inbox.size() < 5000 && message.length() < 120 && (everyMessage || VoteRound.parse(message) >= 0)) inbox.add(new Msg(platform, user, name, message));
 	}
 
 	@Override public void onAlert(Alert alert, String via) { Alerts.report(alert, via); }
@@ -87,6 +103,7 @@ public final class Engine implements ChatSource.Listener {
 
 	public String streamlabsStatus() { return streamlabs == null ? "Join your world first" : streamlabs.status(); }
 	public boolean live(Platform p) { return sources.containsKey(p) && sources.get(p).isLive(); }
+	public boolean superChaos() { return superLeft > 0; }
 
 	private boolean shouldRun() {
 		if (testMode) return true;
@@ -107,7 +124,9 @@ public final class Engine implements ChatSource.Listener {
 			}
 			Alerts.clear();
 			if (connected) disconnect();
-			if (phase != Phase.OFF || !clientRunning.isEmpty()) { phase = Phase.OFF; stopClientEvents(); }
+			if (phase != Phase.OFF || !clientRunning.isEmpty()) stopClientEvents();
+			calm();
+			donors.clear();
 			ClientFx.reset();
 			testMode = false;
 			return;
@@ -117,49 +136,192 @@ public final class Engine implements ChatSource.Listener {
 		Alerts.tick(client, config);
 		tickClientEvents();
 		takeOrders();
+		if (bannerTicks > 0) bannerTicks--;
 
-		if (!shouldRun()) { phase = Phase.OFF; inbox.clear(); return; }
-		if (phase == Phase.OFF) go(Phase.BREAK, testMode ? 40 : 200); // a quick first vote when the stream starts
+		// These finish even if the stream goes offline in the middle
 		ticks++;
 		switch (phase) {
-			case BREAK -> { inbox.clear(); if (ticks >= phaseLength && !TakeControl.active) beginVote(client); }
-			case VOTING -> {
-				for (Msg m; (m = inbox.poll()) != null;) round.vote(m.platform + ":" + m.user, m.text);
-				if (testMode && random.nextInt(8) == 0) round.vote("test" + random.nextInt(400), String.valueOf(1 + (int) Math.min(options.size() - 1, Math.abs(random.nextGaussian()) * 1.6)));
-				int left = phaseLength - ticks;
-				if (left > 0 && left <= 100 && left % 20 == 0) sound(client, "block.note_block.hat", 1.4f);
-				if (left <= 0) finishVote(client);
+			case RESULT -> { inbox.clear(); if (ticks >= phaseLength) afterResult(); return; }
+			case SUPER_INTRO -> {
+				inbox.clear();
+				if (ticks == 60) sound(client, "entity.ender_dragon.growl", 0.7f);
+				if (ticks >= phaseLength) { superLeft = SUPER_ROUNDS; beginVote(client); }
+				return;
 			}
-			case RESULT -> { inbox.clear(); if (ticks >= phaseLength) go(Phase.BREAK, (testMode ? Math.min(10, config.breakSeconds) : config.breakSeconds) * 20); }
-			default -> {}
+			case DONOR_PICK -> { donorPick(client); return; }
+			case DONOR_CHAOS -> { donorChaos(client); return; }
+			default -> { }
+		}
+		if (!donors.isEmpty() && phase != Phase.VOTING && !TakeControl.active) { beginDonor(client, donors.removeFirst()); return; }
+		if (!shouldRun()) { calm(); inbox.clear(); return; }
+		if (phase == Phase.OFF) go(Phase.BREAK, testMode ? 40 : 200); // a quick first vote when the stream starts
+		if (phase == Phase.BREAK) {
+			inbox.clear();
+			if (superNext) { if (!busy() || ticks > 1200) startSuper(); }
+			else if (ticks >= phaseLength && !TakeControl.active) beginVote(client);
+		} else if (phase == Phase.VOTING) {
+			for (Msg m; (m = inbox.poll()) != null;) round.vote(m.platform + ":" + m.user, m.text);
+			if (testMode && random.nextInt(8) == 0) round.vote("test" + random.nextInt(400), String.valueOf(round.code((int) Math.min(options.size() - 1, Math.abs(random.nextGaussian()) * 1.6))));
+			int left = phaseLength - ticks;
+			if (left > 0 && left <= 100 && left % 20 == 0) sound(client, "block.note_block.hat", 1.4f);
+			if (left <= 0) finishVote(client);
 		}
 	}
 
-	private void go(Phase next, int length) { phase = next; ticks = 0; phaseLength = length; }
+	private void go(Phase next, int length) {
+		phase = next;
+		ticks = 0;
+		phaseLength = length;
+		everyMessage = next == Phase.DONOR_PICK || next == Phase.DONOR_CHAOS;
+	}
 
-	private void beginVote(MinecraftClient client) {
+	/** Back to nothing happening. */
+	private void calm() {
+		phase = Phase.OFF;
+		superLeft = 0;
+		superNext = false;
+		donor = null;
+		everyMessage = false;
+	}
+
+	private void say(String text, int length) { banner = text; bannerTicks = length; }
+	private boolean busy() { return !clientRunning.isEmpty() || ServerSide.running > 0; }
+
+	// ---------- normal votes ----------
+
+	private List<ChaosEvent> pick(MinecraftClient client) {
 		List<ChaosEvent> pool = new ArrayList<>();
 		for (ChaosEvent e : Events.ALL) if (!config.disabledEvents.contains(e.id) && possible(client, e)) pool.add(e);
 		List<ChaosEvent> fresh = new ArrayList<>(pool);
 		fresh.removeIf(e -> recent.contains(e.id));
 		if (fresh.size() >= 4) pool = fresh;
-		if (pool.isEmpty()) { go(Phase.BREAK, 200); return; }
 		Collections.shuffle(pool, random);
-		options = List.copyOf(pool.subList(0, Math.min(4, pool.size())));
-		round = new VoteRound(options.size());
+		return List.copyOf(pool.subList(0, Math.min(4, pool.size())));
+	}
+
+	private void offer(List<ChaosEvent> events) {
+		options = events;
+		round = new VoteRound(events.size(), random);
 		inbox.clear();
+	}
+
+	private void beginVote(MinecraftClient client) {
+		List<ChaosEvent> events = pick(client);
+		if (events.isEmpty()) { go(Phase.BREAK, 200); return; }
+		offer(events);
 		go(Phase.VOTING, config.voteSeconds * 20);
-		sound(client, "block.note_block.pling", 1.2f);
+		sound(client, "block.note_block.pling", superChaos() ? 0.6f : 1.2f);
 	}
 
 	private void finishVote(MinecraftClient client) {
 		winner = round.winner(random);
-		for (ChaosEvent e : options) recent.addLast(e.id);
-		while (recent.size() > 8) recent.removeFirst();
-		go(Phase.RESULT, 90);
-		sound(client, "ui.toast.challenge_complete", 1.2f);
-		trigger(client, options.get(winner));
+		reveal(client, superChaos() ? 1 : 0);
+		if (!superChaos()) superNext = random.nextInt(100) < config.superChance;
 	}
+
+	private void reveal(MinecraftClient client, int level) {
+		for (ChaosEvent e : options) recent.addLast(e.id);
+		while (recent.size() > 24) recent.removeFirst();
+		go(Phase.RESULT, 90);
+		sound(client, "ui.toast.challenge_complete", level > 0 ? 0.7f : 1.2f);
+		trigger(client, options.get(winner), level);
+	}
+
+	private void afterResult() {
+		if (donor != null) { donor = null; go(Phase.BREAK, 200); return; }
+		int rest = testMode ? Math.min(10, config.breakSeconds) : config.breakSeconds;
+		if (superChaos()) {
+			if (--superLeft == 0) say("SUPER CHAOS IS OVER", 100);
+			else rest = Math.min(rest, 15); // no time to relax
+		}
+		go(Phase.BREAK, rest * 20);
+	}
+
+	// ---------- super chaos ----------
+
+	public void startSuper() {
+		superNext = false;
+		donor = null;
+		go(Phase.SUPER_INTRO, INTRO);
+		sound(MinecraftClient.getInstance(), "entity.warden.sonic_boom", 0.5f);
+	}
+
+	// ---------- big donations ----------
+
+	/** Called for every donation. $100 picks an event, $500 takes over completely. */
+	public void donated(Alert a) {
+		if (config.donorEvents && a.usd() >= PICK_USD && donors.size() < 20) donors.addLast(a);
+	}
+
+	private void beginDonor(MinecraftClient client, Alert a) {
+		donor = a;
+		lastPick = "";
+		boolean chaos = a.usd() >= CHAOS_USD;
+		inbox.clear();
+		if (chaos) {
+			gap = silence = 0;
+			go(Phase.DONOR_CHAOS, CHAOS_LENGTH);
+			say("DONATE CHAOS", 80);
+			sound(client, "entity.wither.spawn", 0.8f);
+		} else {
+			List<ChaosEvent> events = pick(client);
+			if (events.isEmpty()) { donor = null; return; }
+			offer(events);
+			go(Phase.DONOR_PICK, PICK_LENGTH);
+			sound(client, "ui.toast.challenge_complete", 1);
+		}
+		inbox.add(new Msg(Platform.TWITCH, a.user(), a.user(), a.message())); // they may have asked for something in the donation itself
+	}
+
+	private static String plain(String s) { return s.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]", ""); }
+	private boolean fromDonor(Msg m) {
+		String who = plain(donor.user());
+		return !who.isEmpty() && (who.equals(plain(m.name)) || who.equals(plain(m.user)));
+	}
+
+	private void donorPick(MinecraftClient client) {
+		int choice = -1;
+		for (Msg m; (m = inbox.poll()) != null;) {
+			if (!fromDonor(m)) continue;
+			int c = round.option(m.text);
+			ChaosEvent asked = c < 0 ? Events.find(m.text) : null;
+			if (asked != null) c = options.indexOf(asked);
+			if (c >= 0) choice = c;
+		}
+		if (donor.source().equals("Test") && ticks == 80) choice = random.nextInt(options.size());
+		if (choice < 0 && ticks >= phaseLength) choice = random.nextInt(options.size());
+		if (choice < 0) return;
+		winner = choice;
+		round.vote("donor", String.valueOf(round.code(choice)));
+		reveal(client, 1);
+	}
+
+	private void donorChaos(MinecraftClient client) {
+		if (gap > 0) gap--;
+		silence++;
+		for (Msg m; gap == 0 && (m = inbox.poll()) != null;) if (fromDonor(m)) unleash(client, Events.find(m.text));
+		boolean test = donor.source().equals("Test") && ticks % 160 == 60;
+		if (gap == 0 && (silence > CHAOS_SILENCE || test)) { // they went quiet, so the mod picks
+			List<ChaosEvent> any = pick(client);
+			if (!any.isEmpty()) unleash(client, any.get(0));
+		}
+		if (ticks >= phaseLength) {
+			donor = null;
+			say("DONATE CHAOS IS OVER", 100);
+			go(Phase.BREAK, 200);
+		}
+	}
+
+	private void unleash(MinecraftClient client, ChaosEvent e) {
+		if (e == null || !possible(client, e)) return;
+		lastPick = e.name;
+		gap = CHAOS_GAP;
+		silence = 0;
+		sound(client, "entity.lightning_bolt.thunder", 1.3f);
+		trigger(client, e, 2);
+	}
+
+	// ---------- running events ----------
 
 	/** World events need the streamer's own world. In a friend's LAN world only screen events can happen. */
 	public boolean possible(MinecraftClient client, ChaosEvent e) {
@@ -169,24 +331,27 @@ public final class Engine implements ChatSource.Listener {
 		return !e.overworldOnly() || client.world.getRegistryKey() == World.OVERWORLD;
 	}
 
-	public void trigger(MinecraftClient client, ChaosEvent e) {
+	public void trigger(MinecraftClient client, ChaosEvent e) { trigger(client, e, 0); }
+
+	public void trigger(MinecraftClient client, ChaosEvent e, int level) {
 		if (client.player == null || !allowed(client)) return;
 		if (!e.client) {
-			if (client.getServer() != null) ServerSide.start(client.getServer(), client.player.getUuid(), e);
+			if (client.getServer() != null) ServerSide.start(client.getServer(), client.player.getUuid(), e, level);
 			return;
 		}
-		clientRunning.put(e, e.ticks);
+		ClientFx.level = level;
+		clientRunning.put(e, new int[] {0, e.length(level)});
 		e.begin(null);
 	}
 
 	private void tickClientEvents() {
 		clientRunning.entrySet().removeIf(en -> {
-			en.getKey().run(null, en.getKey().ticks - en.getValue());
-			en.setValue(en.getValue() - 1);
-			if (en.getValue() > 0) return false;
+			en.getKey().run(null, en.getValue()[0]);
+			if (++en.getValue()[0] < en.getValue()[1]) return false;
 			en.getKey().end(null);
 			return true;
 		});
+		if (clientRunning.isEmpty()) ClientFx.level = 0;
 	}
 
 	/** Hands chat's messages to Take Control. With nobody live, pretend viewers play so you can try it. */
@@ -202,10 +367,13 @@ public final class Engine implements ChatSource.Listener {
 		clientRunning.clear();
 	}
 
-	/** The panic button: ends every event right now. */
+	/** The panic button: ends every event right now, and super chaos and donate chaos too. */
 	public void stopEverything(MinecraftClient client) {
 		stopClientEvents();
 		Alerts.clear();
+		donors.clear();
+		bannerTicks = 0;
+		calm();
 		if (client.getServer() != null) ServerSide.stopAllSoon(client.getServer());
 	}
 

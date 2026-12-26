@@ -16,7 +16,20 @@ public final class Srv {
 	public final MinecraftServer server;
 	public final UUID uuid;
 
-	public Srv(MinecraftServer server, UUID uuid) { this.server = server; this.uuid = uuid; }
+	/** 0 is normal, 1 is super chaos, 2 is donate chaos. */
+	public final int level;
+	/** The robot test reads this to check every command for typos. */
+	public static final java.util.Set<String> USED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+	public Srv(MinecraftServer server, UUID uuid) { this(server, uuid, 0); }
+	public Srv(MinecraftServer server, UUID uuid, int level) { this.server = server; this.uuid = uuid; this.level = level; }
+
+	/** How many things to spawn. Harder levels get many more, with a limit so the game doesn't freeze. */
+	public int n(int normal) { return level == 0 ? normal : Math.min(level == 1 ? 40 : 80, normal * (level == 1 ? 3 : 10)); }
+	/** How strong an effect is. */
+	public int amp(int normal) { return normal + level * 2; }
+	/** Seconds, matching how much longer the whole event lasts. */
+	public int secs(int normal) { return normal * (2 + level) / 2; }
 
 	/** Null while the player is offline. */
 	public ServerPlayerEntity player() { return server.getPlayerManager().getPlayer(uuid); }
@@ -24,6 +37,7 @@ public final class Srv {
 
 	/** Runs a command as the server, standing where the player is. Works even when cheats are off. */
 	public void cmd(String command) {
+		if (loud) USED.add(command);
 		server.getCommandManager().parseAndExecute(loud ? server.getCommandSource() : server.getCommandSource().withSilent(), "execute as " + uuid + " at @s run " + command);
 	}
 
@@ -41,6 +55,21 @@ public final class Srv {
 	public void summonNear(String entity, String nbt, int min, int max) {
 		BlockPos p = spotNear(min, max);
 		cmd("summon minecraft:" + entity + " " + (p.getX() + 0.5) + " " + p.getY() + " " + (p.getZ() + 0.5) + (nbt.isEmpty() ? "" : " " + nbt));
+	}
+
+	/** An enemy. In super chaos they are fast, and in donate chaos they also hit harder and are tougher. */
+	public void monster(String entity, String nbt, int min, int max) {
+		if (level > 0) {
+			String powers = "active_effects:[{id:\"minecraft:speed\",amplifier:" + level + "b,duration:2400}"
+					+ (level > 1 ? ",{id:\"minecraft:strength\",amplifier:1b,duration:2400},{id:\"minecraft:resistance\",amplifier:1b,duration:2400}" : "") + "]";
+			nbt = nbt.isEmpty() ? "{" + powers + "}" : nbt.substring(0, nbt.length() - 1) + "," + powers + "}";
+		}
+		summonNear(entity, nbt, min, max);
+	}
+
+	/** Drops something from the sky around the player. */
+	public void rain(String entity, String nbt, double wide, int high) {
+		cmd("summon minecraft:" + entity + String.format(java.util.Locale.ROOT, " ~%.1f ~%d ~%.1f", (RANDOM.nextDouble() * 2 - 1) * wide, high, (RANDOM.nextDouble() * 2 - 1) * wide) + (nbt.isEmpty() ? "" : " " + nbt));
 	}
 
 	/** A safe place to stand near the player, on the same level if they are in a cave. */

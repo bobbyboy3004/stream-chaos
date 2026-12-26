@@ -25,6 +25,12 @@ public class ChaosConfig {
 	public String streamlabsKey = "";
 	public boolean donations = true, follows = true;
 	public Corner corner = Corner.TOP_LEFT;
+	/** Percent of the full size. */
+	public int boardSize = 65, cardSize = 65;
+	public int maxCards = 3;
+	/** Chance in percent that super chaos starts after a vote. */
+	public int superChance = 40;
+	public boolean donorEvents = true;
 	public int voteSeconds = 30;
 	public int breakSeconds = 120;
 	public Mode mode = Mode.AUTO;
@@ -70,6 +76,10 @@ public class ChaosConfig {
 		if (corner == null) corner = Corner.TOP_LEFT;
 		if (mode == null) mode = Mode.AUTO;
 		voteSeconds = Math.max(10, Math.min(90, voteSeconds));
+		boardSize = Math.max(30, Math.min(150, boardSize));
+		cardSize = Math.max(30, Math.min(150, cardSize));
+		maxCards = Math.max(1, Math.min(8, maxCards));
+		superChance = Math.max(0, Math.min(100, superChance));
 		breakSeconds = Math.max(5, Math.min(300, breakSeconds));
 		return this;
 	}

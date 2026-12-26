@@ -18,13 +18,16 @@ final class ServerSide {
 		final ChaosEvent event;
 		final Srv srv;
 		int t;
-		Running(ChaosEvent event, Srv srv) { this.event = event; this.srv = srv; }
+		final int length;
+		Running(ChaosEvent event, Srv srv) { this.event = event; this.srv = srv; this.length = event.length(srv.level); }
 	}
 
 	private static final List<Running> RUNNING = new ArrayList<>();
 	private static final Set<UUID> CLEANED = new HashSet<>();
 	private static volatile UUID streamer;
 	static volatile int failures;
+	/** How many events are going on right now. */
+	static volatile int running;
 
 	static void register() {
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> { RUNNING.clear(); CLEANED.clear(); InventoryVault.worldOpened(); });
@@ -41,14 +44,15 @@ final class ServerSide {
 		});
 	}
 
-	static void start(MinecraftServer server, UUID player, ChaosEvent event) {
+	static void start(MinecraftServer server, UUID player, ChaosEvent event, int level) {
 		streamer = player;
 		server.execute(() -> {
-			Srv srv = new Srv(server, player);
+			Srv srv = new Srv(server, player, level);
 			if (srv.player() == null) return;
 			// Trying the same event twice restarts it
 			RUNNING.removeIf(r -> { if (r.event != event) return false; safely(() -> event.end(r.srv), event); return true; });
 			if (safely(() -> event.begin(srv), event) && event.ticks > 0) RUNNING.add(new Running(event, srv));
+			running = RUNNING.size();
 		});
 	}
 
@@ -57,6 +61,7 @@ final class ServerSide {
 	private static void stopAll() {
 		for (Running r : RUNNING) safely(() -> r.event.end(r.srv), r.event);
 		RUNNING.clear();
+		running = 0;
 	}
 
 	private static void tick(MinecraftServer server) {
@@ -64,11 +69,12 @@ final class ServerSide {
 			Running r = it.next();
 			boolean ok = true;
 			if (r.srv.player() != null && r.srv.player().isAlive()) ok = safely(() -> r.event.run(r.srv, r.t), r.event);
-			if (!ok || ++r.t >= r.event.ticks) {
+			if (!ok || ++r.t >= r.length) {
 				it.remove();
 				safely(() -> r.event.end(r.srv), r.event);
 			}
 		}
+		running = RUNNING.size();
 		if (server.getTicks() % 20 == 0)
 			for (Object o : server.getPlayerManager().getPlayerList()) {
 				ServerPlayerEntity p = (ServerPlayerEntity) o;

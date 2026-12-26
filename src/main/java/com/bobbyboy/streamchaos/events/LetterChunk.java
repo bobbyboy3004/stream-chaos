@@ -16,7 +16,8 @@ import net.minecraft.util.math.BlockPos;
 
 /** A letter appears. When time runs out, your chunk vanishes except for blocks starting with that letter. */
 final class LetterChunk {
-	static final int COUNTDOWN = 15 * 20, LAYERS = 12;
+	static final int LAYERS = 12;
+	private int countdown = 300, reach;
 	// No updates and no drops: otherwise one vanishing chunk would leave thousands of items behind.
 	private static final int FLAGS = Block.NOTIFY_LISTENERS | Block.FORCE_STATE_AND_SKIP_CALLBACKS_AND_DROPS;
 
@@ -25,25 +26,27 @@ final class LetterChunk {
 	private ServerWorld world;
 
 	void start(Srv s) {
+		countdown = s.level == 0 ? 300 : s.level == 1 ? 200 : 140; // less time to find it
+		reach = s.level; // harder levels also take the chunks around you
 		letter = pick(s);
 		world = null;
 		ClientFx.letter = String.valueOf(letter);
-		ClientFx.letterTicks = COUNTDOWN;
+		ClientFx.letterTicks = countdown;
 		s.sound("block.note_block.pling", 1, 0.7f);
 	}
 
 	void tick(Srv s, int t) {
-		if (t < COUNTDOWN) {
-			ClientFx.letterTicks = COUNTDOWN - t;
-			if (t > COUNTDOWN - 100 && t % 20 == 0) s.sound("block.note_block.hat", 1, 1.5f);
+		if (t < countdown) {
+			ClientFx.letterTicks = countdown - t;
+			if (t > countdown - 100 && t % 20 == 0) s.sound("block.note_block.hat", 1, 1.5f);
 			return;
 		}
-		if (t == COUNTDOWN) {
+		if (t == countdown) {
 			ServerPlayerEntity p = s.player();
 			world = s.world();
 			chunkX = p.getBlockPos().getX() & ~15;
 			chunkZ = p.getBlockPos().getZ() & ~15;
-			top = world.getTopYInclusive();
+			top = Math.min(world.getTopYInclusive(), p.getBlockPos().getY() + (reach == 0 ? 400 : 60));
 			ClientFx.letter = "";
 			BlockPos feet = BlockPos.ofFloored(p.getX(), p.getY() - 0.2, p.getZ());
 			boolean safe = first(world.getBlockState(feet).getBlock()) == letter;
@@ -52,8 +55,8 @@ final class LetterChunk {
 			s.sound("entity.generic.explode", 1, 0.8f);
 		}
 		if (world == null) return;
-		for (int n = 0; n < LAYERS && top >= world.getBottomY(); n++, top--)
-			for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
+		for (int n = 0; n < (reach == 0 ? LAYERS : 5) && top >= world.getBottomY(); n++, top--)
+			for (int x = -16 * reach; x < 16 + 16 * reach; x++) for (int z = -16 * reach; z < 16 + 16 * reach; z++) {
 				BlockPos pos = new BlockPos(chunkX + x, top, chunkZ + z);
 				BlockState state = world.getBlockState(pos);
 				if (!state.isAir() && !keep(state) && first(state.getBlock()) != letter)

@@ -104,7 +104,7 @@ public class YouTubeChat extends ChatSource {
 		}
 		JsonObject message = obj(m, "message");
 		if (message == null || !message.has("runs") || !m.has("authorExternalChannelId")) return;
-		chat(m.get("authorExternalChannelId").getAsString(), runs(message));
+		chat(m.get("authorExternalChannelId").getAsString(), simple(m, "authorName"), runs(message));
 	}
 
 	private static String simple(JsonObject o, String key) {

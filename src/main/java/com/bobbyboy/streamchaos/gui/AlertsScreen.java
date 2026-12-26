@@ -41,8 +41,8 @@ public class AlertsScreen extends Screen {
 					apply();
 				});
 		button(left + 210, 72, 100, "Remove key", "Forget the Streamlabs key", () -> { config.streamlabsKey = ""; apply(); });
-		button(left, 162, 101, "Test donation", "Shows a pretend donation. Each click is a different size.", () -> {
-			String[][] fake = {{"$1.00", "love the stream!"}, {"$5.00", "Can you say hi to my dog? His name is Biscuit"}, {"$20.00", "This mod is so funny, please vote for the tsunami again chat"}, {"$100.00", "BIGGEST FAN! Keep going, you are going to blow up soon!"}};
+		button(left, 162, 101, "Test donation", "Shows a pretend donation: $1, $10, $20, $100, then $500. The last two set off real events!", () -> {
+			String[][] fake = {{"$1.00", "love the stream!"}, {"$10.00", "Can you say hi to my dog? His name is Biscuit"}, {"$20.00", "This mod is so funny, please vote for the tsunami again chat"}, {"$100.00", "BIGGEST FAN! I want to pick an event!"}, {"$500.00", "I am in charge now. Good luck!"}};
 			String[] f = fake[test++ % fake.length];
 			Alerts.add(new Alert(Alert.Kind.DONATION, "Test", 0xFFFFC94D, "TestViewer" + ThreadLocalRandom.current().nextInt(100), "donated " + f[0], Alert.toUsd(f[0]), f[1]));
 		});
@@ -66,7 +66,7 @@ public class AlertsScreen extends Screen {
 		line(c, 98, "Streamlabs: " + status, status.equals("Connected!") ? 0xFF55FF55 : 0xFFAAAAAA);
 		line(c, 114, "Works by itself: bits, subs, Super Chats, TikTok gifts", 0xFFFFFFFF);
 		line(c, 126, "Needs the key: tips, Twitch follows, YouTube subs", 0xFFFFFFFF);
-		line(c, 142, "$1 = 20s   $5 = 30s   $20 = 1 min   $100 = 2 min", 0xFFFFC94D);
+		line(c, 142, "$10 = middle   $100 = pick   $500 = Donate Chaos", 0xFFFFC94D);
 		if (client.world == null) line(c, 190, "Join a world to see the test cards", 0xFFAAAAAA);
 	}
 

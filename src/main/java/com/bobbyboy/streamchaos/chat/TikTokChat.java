@@ -62,7 +62,7 @@ public class TikTokChat extends ChatSource {
 			alert(Alert.donation(platform, name, "sent " + (what == null ? "a gift" : what) + (count > 1 ? " x" + count : "") + " (" + coins + (coins == 1 ? " coin)" : " coins)"), coins * 0.013, ""));
 			return;
 		}
-		chat(first(u, "uniqueId", "displayId", "username", "userId", "id"), first(d, "comment", "content"));
+		chat(first(u, "uniqueId", "displayId", "username", "userId", "id"), name, first(d, "comment", "content"));
 	}
 
 	private static int number(JsonObject o, String name) {

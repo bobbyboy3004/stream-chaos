@@ -81,9 +81,10 @@ public class StreamScreen extends Screen {
 			clearAndInit();
 		});
 		button(left + 208, 186, 102, "Events...", "Turn events on or off, or try one right now", () -> client.setScreen(new EventsScreen(this)));
-		button(left + 104, 210, 101, "Alerts...", "Donations and follows in the corner of your screen", () -> { StreamChaos.save(); client.setScreen(new AlertsScreen(this)); });
-		button(left, 210, 101, "Stop everything", "Panic button! Ends every event and clears every card.", () -> engine.stopEverything(client));
-		button(left + 208, 210, 102, "Done", "Save and go back", this::close);
+		button(left + 78, 210, 76, "Alerts...", "Donations and follows in the corner of your screen", () -> { StreamChaos.save(); client.setScreen(new AlertsScreen(this)); });
+		button(left, 210, 76, "Stop all", "Panic button! Ends every event and clears every card.", () -> engine.stopEverything(client));
+		button(left + 156, 210, 76, "Chaos...", "Sizes, super chaos and donor powers", () -> { StreamChaos.save(); client.setScreen(new ChaosScreen(this)); });
+		button(left + 234, 210, 76, "Done", "Save and go back", this::close);
 	}
 
 	@Override public void render(DrawContext c, int mouseX, int mouseY, float delta) {
@@ -110,21 +111,24 @@ public class StreamScreen extends Screen {
 		client.setScreen(parent);
 	}
 
-	private abstract static class Slider extends SliderWidget {
+	abstract static class Slider extends SliderWidget {
 		private final String label;
 		private final int min, max;
+		private final String unit;
 
-		Slider(int x, int y, String label, int min, int max, int now) {
+		Slider(int x, int y, String label, int min, int max, int now) { this(x, y, label, min, max, now, "s"); }
+		Slider(int x, int y, String label, int min, int max, int now, String unit) {
 			super(x, y, 153, 20, Text.literal(""), (now - min) / (double) (max - min));
 			this.label = label;
 			this.min = min;
 			this.max = max;
+			this.unit = unit;
 			updateMessage();
 		}
 
 		abstract void changed(int v);
 		private int number() { return (int) Math.round(min + value * (max - min)); }
-		@Override protected void updateMessage() { setMessage(Text.literal(label + ": " + number() + "s")); }
+		@Override protected void updateMessage() { setMessage(Text.literal(label + ": " + number() + unit)); }
 		@Override protected void applyValue() { changed(number()); }
 	}
 }

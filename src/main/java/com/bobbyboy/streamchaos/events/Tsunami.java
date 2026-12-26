@@ -12,7 +12,8 @@ import net.minecraft.util.math.Direction;
 /** A wall of water that chases the player. It remembers every block it places and takes them all back at the end. */
 public final class Tsunami {
 	private static final int QUIET = Block.NOTIFY_LISTENERS | Block.FORCE_STATE_AND_SKIP_CALLBACKS_AND_DROPS | Block.SKIP_BLOCK_ADDED_CALLBACK;
-	private static final double SPEED = 0.25; // 5 blocks a second: walking gets you caught, sprinting saves you
+	private double speed = 0.25; // 5 blocks a second: walking gets you caught, sprinting saves you
+	private int wide = 9, tall = 6;
 
 	private static volatile Tsunami running;
 	/** What is placed right now, and every spot that was ever used. */
@@ -24,6 +25,9 @@ public final class Tsunami {
 		clear();
 		ServerPlayerEntity p = s.player();
 		world = s.world();
+		speed = 0.25 + s.level * 0.04;
+		wide = 9 + s.level * 4;
+		tall = 6 + s.level * 4;
 		double yaw = Math.toRadians(p.getYaw());
 		dx = -Math.sin(yaw);
 		dz = Math.cos(yaw);
@@ -45,8 +49,8 @@ public final class Tsunami {
 			dx /= len;
 			dz /= len;
 		}
-		x += dx * SPEED;
-		z += dz * SPEED;
+		x += dx * speed;
+		z += dz * speed;
 		baseY += (p.getY() - baseY) * 0.05;
 		if (t % 3 == 0) move();
 		if (water.contains(p.getBlockPos().asLong()) || water.contains(p.getBlockPos().up().asLong())) {
@@ -67,9 +71,9 @@ public final class Tsunami {
 
 	private void move() {
 		Set<Long> want = new HashSet<>();
-		for (double side = -9; side <= 9; side += 0.5) for (double back = 0; back <= 5; back += 0.5) {
+		for (double side = -wide; side <= wide; side += 0.5) for (double back = 0; back <= 5; back += 0.5) {
 			int bx = (int) Math.floor(x - dx * back - dz * side), bz = (int) Math.floor(z - dz * back + dx * side);
-			int height = 6 - (int) (Math.abs(side) / 3) - (back < 1 ? 2 : 0) - (back > 3 ? 1 : 0);
+			int height = tall - (int) (Math.abs(side) / 3) - (back < 1 ? 2 : 0) - (back > 3 ? 1 : 0);
 			for (int y = -4; y < height; y++) want.add(BlockPos.asLong(bx, (int) Math.floor(baseY) + y, bz));
 		}
 		water.removeIf(l -> {

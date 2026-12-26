@@ -3,14 +3,14 @@ package com.bobbyboy.streamchaos.events;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
-/** One thing chat can vote for. Client events only touch the streamer's screen and controls, so they work on any server. */
+/** One thing chat can vote for. Client events only touch the streamer's screen and controls. */
 public final class ChaosEvent {
 	public final String id, name, blurb;
 	public final int ticks;
 	public final boolean client;
 	Consumer<Srv> start = s -> {}, stop = s -> {};
 	BiConsumer<Srv, Integer> tick = (s, t) -> {};
-	boolean needsMonsters, overworldOnly;
+	private boolean needsMonsters, overworldOnly, guests, sameLength;
 
 	ChaosEvent(String id, String name, String blurb, int seconds, boolean client) {
 		this.id = id;
@@ -25,9 +25,18 @@ public final class ChaosEvent {
 	ChaosEvent stop(Consumer<Srv> c) { stop = c; return this; }
 	ChaosEvent monsters() { needsMonsters = true; return this; }
 	ChaosEvent overworld() { overworldOnly = true; return this; }
+	/** In super chaos this event also brings monsters, because it isn't scary enough by itself. */
+	ChaosEvent guests() { guests = true; return this; }
+	ChaosEvent sameLength() { sameLength = true; return this; }
+
+	/** Harder levels last longer. */
+	public int length(int level) { return sameLength ? ticks : ticks * (2 + level) / 2; }
 
 	/** Client events never use the server helper, so it is null for them. */
-	public void begin(Srv s) { start.accept(s); }
+	public void begin(Srv s) {
+		start.accept(s);
+		if (guests && s != null && s.level > 0) Events.uninvitedGuests(s);
+	}
 	public void run(Srv s, int t) { tick.accept(s, t); }
 	public void end(Srv s) { stop.accept(s); }
 	public boolean needsMonsters() { return needsMonsters; }

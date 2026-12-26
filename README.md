@@ -7,7 +7,7 @@ A Fabric mod for Minecraft 1.21.11. Your live chat votes on what happens to you.
 ## Use it
 1. Put the mod jar and Fabric API in your `mods` folder.
 2. Go to **Options > Stream...**, pick your platform and type your username.
-3. Join a world and go live. Viewers type 1, 2, 3 or 4.
+3. Join a world and go live. Viewers type the number next to the event they want. The numbers are random every time.
 
 Not live yet? Turn on **Test mode**, or use **Events... > Try**.
 
@@ -15,6 +15,18 @@ Not live yet? Turn on **Test mode**, or use **Events... > Try**.
 If this event wins, chat plays for 45 seconds. Your WASD, Space and mouse look are locked. You keep everything else, like attacking, your inventory and Esc.
 
 Viewers type `w`, `a`, `s`, `d`, `jump`, `walk forwards`, `go left`, `look up`, `turn around` and so on. "Left" means walk left, "look left" means turn left. The newest command wins. If you press **Try** while you aren't live, pretend viewers play.
+
+## Super chaos
+After a vote there is a 40% chance that your screen goes black and super chaos begins: 5 rounds where every event is much worse. Change the chance in **Options > Stream... > Chaos...**
+
+## Big donations
+| Donation | What happens |
+|---|---|
+| $10 or more | The card shows in the middle of your screen for 5 seconds first |
+| $100 or more | They pick one of 4 events by typing its number. It hits as hard as in super chaos |
+| $500 or more | Donate Chaos: for 2 minutes, any event they type in chat happens, on the hardest level |
+
+The mod knows it's them by their name, so the name on the donation has to match their chat name. If they say nothing, the mod picks.
 
 ## Platforms
 | Platform | What you need |

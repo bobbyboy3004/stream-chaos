@@ -31,6 +31,11 @@ public class RobotTest implements FabricClientGameTest {
 	private static ServerPlayerEntity player(net.minecraft.server.MinecraftServer s) { return (ServerPlayerEntity) s.getPlayerManager().getPlayerList().get(0); }
 	private static void go(ClientGameTestContext c, String id) { c.runOnClient(m -> StreamChaos.ENGINE.trigger(m, Events.byId(id))); }
 	private static void stop(ClientGameTestContext c) { c.runOnClient(m -> StreamChaos.ENGINE.stopEverything(m)); c.waitTicks(3); }
+	/** Clears the arena between tests and keeps the robot alive. */
+	private static void reset(TestSingleplayerContext w, ClientGameTestContext c) {
+		for (String cmd : new String[] {"kill @e[type=!player]", "effect clear @a", "effect give @a resistance infinite 255 true", "effect give @a regeneration infinite 5 true", "effect give @a fire_resistance infinite 0 true", "execute as @a at @s run fill ~-4 ~ ~-4 ~4 ~5 ~4 air replace cobweb"}) w.getServer().runCommand(cmd);
+		c.waitTicks(2);
+	}
 	private static int items(TestSingleplayerContext w) {
 		return w.getServer().computeOnServer(s -> { int n = 0; var inv = player(s).getInventory(); for (int i = 0; i < inv.size(); i++) n += inv.getStack(i).getCount(); return n; });
 	}
@@ -63,6 +68,7 @@ public class RobotTest implements FabricClientGameTest {
 
 	@Override public void runTest(ClientGameTestContext c) {
 		Srv.loud = true;
+		c.runOnClient(m -> StreamChaos.CONFIG.superChance = 0);
 		c.clickScreenButton("menu.options");
 		c.takeScreenshot("options");
 		c.clickScreenButton("Stream...");
@@ -99,6 +105,44 @@ public class RobotTest implements FabricClientGameTest {
 			check(c.computeOnClient(m -> Alerts.SHOWN.size()) == 3, "donation and follow cards show");
 			c.runOnClient(m -> StreamChaos.ENGINE.testMode = false);
 			stop(c);
+
+			// Super chaos: black screen, then five hard rounds, then it's over
+			c.runOnClient(m -> { StreamChaos.CONFIG.voteSeconds = 10; StreamChaos.CONFIG.breakSeconds = 5; StreamChaos.ENGINE.testMode = true; StreamChaos.ENGINE.startSuper(); });
+			c.waitTicks(100);
+			c.takeScreenshot("super-chaos-intro");
+			c.waitTicks(100);
+			check(c.computeOnClient(m -> StreamChaos.ENGINE.superChaos() && StreamChaos.ENGINE.phase == Engine.Phase.VOTING), "super chaos starts");
+			c.takeScreenshot("super-chaos-board");
+			c.runOnClient(m -> StreamChaos.ENGINE.superLeft = 1); // skip to the last round
+			c.waitTicks(330);
+			check(!c.computeOnClient(m -> StreamChaos.ENGINE.superChaos()), "super chaos ends");
+			c.runOnClient(m -> StreamChaos.ENGINE.testMode = false);
+			stop(c);
+			reset(w, c);
+
+			// Donors
+			c.runOnClient(m -> StreamChaos.ENGINE.onAlert(new Alert(Alert.Kind.DONATION, "Kick", 0, "Jimmy Bob", "donated $100", 100, ""), "robot"));
+			c.waitTicks(20);
+			c.takeScreenshot("donation-middle");
+			check(c.computeOnClient(m -> StreamChaos.ENGINE.phase) == Engine.Phase.DONOR_PICK, "$100 lets them pick");
+			int code = c.computeOnClient(m -> StreamChaos.ENGINE.round.code(2));
+			c.runOnClient(m -> StreamChaos.ENGINE.onChat(Platform.KICK, "someone_else", "someone_else", "" + code));
+			c.waitTicks(5);
+			check(c.computeOnClient(m -> StreamChaos.ENGINE.phase) == Engine.Phase.DONOR_PICK, "nobody else can pick for them");
+			c.runOnClient(m -> StreamChaos.ENGINE.onChat(Platform.KICK, "jimmybob", "JimmyBob", "" + code));
+			c.waitTicks(5);
+			check(c.computeOnClient(m -> StreamChaos.ENGINE.phase == Engine.Phase.RESULT && StreamChaos.ENGINE.winner == 2), "their number is chosen");
+			stop(c);
+			reset(w, c);
+			c.runOnClient(m -> StreamChaos.ENGINE.onAlert(new Alert(Alert.Kind.DONATION, "Kick", 0, "Jimmy Bob", "donated $500", 500, ""), "robot"));
+			c.waitTicks(20);
+			check(c.computeOnClient(m -> StreamChaos.ENGINE.phase) == Engine.Phase.DONOR_CHAOS, "$500 starts donate chaos");
+			c.runOnClient(m -> StreamChaos.ENGINE.onChat(Platform.KICK, "jimmybob", "JimmyBob", "zombie party!!"));
+			c.waitTicks(40);
+			c.takeScreenshot("donate-chaos");
+			check(count(w, "zombie") >= 60, "donate chaos zombies: " + count(w, "zombie"));
+			stop(c);
+			reset(w, c);
 
 			// Chat takes over
 			go(c, "take_control");
@@ -151,7 +195,7 @@ public class RobotTest implements FabricClientGameTest {
 				int failures = ServerSide.failures;
 				go(c, e.id);
 				c.waitTicks(e.id.equals("leave_me") || e.id.equals("anvils") ? 60 : 25);
-				if (e.client || e.id.equals("leave_me") || e.id.equals("zombie_party") || e.id.equals("giant") || e.id.equals("tiny")) c.takeScreenshot("event-" + e.id);
+				if ((e.client && e.ticks > 0) || e.id.equals("leave_me") || e.id.equals("zombie_party") || e.id.equals("giant") || e.id.equals("tiny")) c.takeScreenshot("event-" + e.id);
 				check(ServerSide.failures == failures, e.id);
 				if (e.id.equals("zombie_party")) check(count(w, "zombie") >= 10, "zombies came: " + count(w, "zombie"));
 				if (e.id.equals("leave_me")) check(count(w, "wandering_trader") == 1, "dirt salesman came");
@@ -163,8 +207,29 @@ public class RobotTest implements FabricClientGameTest {
 				stop(c);
 				if (e.id.equals("leave_me")) check(count(w, "wandering_trader") == 0, "dirt salesman leaves");
 				if (e.id.equals("low_gravity")) check(w.getServer().computeOnServer(s -> player(s).getAttributeValue(EntityAttributes.GRAVITY)) > 0.07, "gravity comes back");
-				w.getServer().runCommand("kill @e[type=!player]");
+				reset(w, c);
 			}
+			// Everything again on the hardest level
+			for (ChaosEvent e : Events.ALL) {
+				if (e.id.equals("take_control") || e.id.equals("letter_chunk") || e.id.equals("teleport")) continue;
+				System.out.println("[ROBOT] trying " + e.id + " on the hardest level");
+				int failures = ServerSide.failures;
+				c.runOnClient(m -> StreamChaos.ENGINE.trigger(m, e, 2));
+				c.waitTicks(12);
+				check(ServerSide.failures == failures, "hardest " + e.id);
+				stop(c);
+				reset(w, c);
+			}
+			check(w.getServer().computeOnServer(s -> player(s).getMaxHealth()) == 20, "hearts are back to normal");
+			check(w.getServer().computeOnServer(s -> s.getTickManager().getTickRate()) == 20, "time is back to normal");
+			for (String command : Srv.USED) {
+				String wrong = w.getServer().computeOnServer(s -> {
+					var parsed = s.getCommandManager().getDispatcher().parse("execute as @p at @s run " + command, s.getCommandSource());
+					return parsed.getReader().canRead() ? parsed.getExceptions().values().toString() : "";
+				});
+				if (!wrong.isEmpty()) check(false, "typo in " + command + " " + wrong);
+			}
+			check(Srv.USED.size() > 200, "commands without typos: " + Srv.USED.size());
 			go(c, "teleport");
 			c.waitTicks(40);
 

@@ -25,13 +25,14 @@ public class StreamChaos implements ClientModInitializer {
 	public static final ChaosConfig CONFIG = ChaosConfig.load(FILE);
 	public static final Engine ENGINE = new Engine(CONFIG);
 	private static final Random RANDOM = new Random();
+	private static boolean boo;
 
 	public static void save() { CONFIG.save(FILE); }
 
 	@Override public void onInitializeClient() {
 		ServerSide.register();
 		HudElementRegistry.addFirst(Identifier.of("streamchaos", "effects"), (context, counter) -> Hud.effects(context));
-		HudElementRegistry.addLast(Identifier.of("streamchaos", "votes"), (context, counter) -> { Hud.panel(context); Hud.control(context); Hud.alerts(context); });
+		HudElementRegistry.addLast(Identifier.of("streamchaos", "votes"), (context, counter) -> { Hud.panel(context); Hud.control(context); Hud.donorChaos(context); Hud.alerts(context); Hud.superIntro(context); });
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			ENGINE.tick(client);
 			Hud.tick();
@@ -45,11 +46,18 @@ public class StreamChaos implements ClientModInitializer {
 	}
 
 	private static void control(MinecraftClient client, ClientPlayerEntity player) {
-		if (ClientFx.jumping && player.isOnGround()) player.jump();
-		if (ClientFx.ice && player.isSprinting() && player.isOnGround() && RANDOM.nextInt(14) == 0) {
+		if (ClientFx.jumping && player.isOnGround()) {
+			player.jump();
+			if (ClientFx.level > 0) player.addVelocity(0, 0.25 * ClientFx.level, 0);
+		}
+		if (ClientFx.hotbar && RANDOM.nextInt(24 / (1 + ClientFx.level)) == 0) player.getInventory().setSelectedSlot(RANDOM.nextInt(9));
+		if (ClientFx.boo && !boo) { Engine.sound(client, "entity.ghast.scream", 0.7f); Engine.sound(client, "entity.enderman.stare", 0.8f); }
+		boo = ClientFx.boo;
+		if (ClientFx.countdown > 0 && --ClientFx.countdown % 20 == 0 && ClientFx.countdown > 60) Engine.sound(client, "block.note_block.pling", 0.6f);
+		if (ClientFx.ice && player.isSprinting() && player.isOnGround() && RANDOM.nextInt(14 / (1 + ClientFx.level)) == 0) {
 			double angle = Math.toRadians(player.getYaw()) + (RANDOM.nextBoolean() ? 0 : Math.PI);
 			player.addVelocity(Math.cos(angle) * 0.4, 0.08, Math.sin(angle) * 0.4);
 		}
-		if (ClientFx.noises && RANDOM.nextInt(70) == 0) Engine.sound(client, NOISES[RANDOM.nextInt(NOISES.length)], 1);
+		if (ClientFx.noises && RANDOM.nextInt(70 / (1 + ClientFx.level * 3)) == 0) Engine.sound(client, NOISES[RANDOM.nextInt(NOISES.length)], 1);
 	}
 }

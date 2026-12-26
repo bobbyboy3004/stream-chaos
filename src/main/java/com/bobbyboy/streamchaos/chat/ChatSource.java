@@ -12,7 +12,8 @@ import java.util.concurrent.*;
 /** Reads one platform's live chat on its own thread and reconnects by itself. */
 public abstract class ChatSource {
 	public interface Listener {
-		void onChat(Platform platform, String user, String message);
+		/** user is a steady id for counting votes, name is what people see. */
+		void onChat(Platform platform, String user, String name, String message);
 		/** via says who reported it, so the same donation isn't shown twice. */
 		default void onAlert(Alert alert, String via) { }
 	}
@@ -87,8 +88,9 @@ public abstract class ChatSource {
 	public boolean isLive() { return live && !closed; }
 	public String status() { return status; }
 	protected void set(boolean live, String status) { this.live = live; this.status = status; }
-	protected void chat(String user, String message) {
-		if (!closed && user != null && message != null && !message.isBlank()) listener.onChat(platform, user, message);
+	protected void chat(String user, String message) { chat(user, user, message); }
+	protected void chat(String user, String name, String message) {
+		if (!closed && user != null && message != null && !message.isBlank()) listener.onChat(platform, user, name == null ? user : name, message);
 	}
 
 	protected void alert(Alert a) { if (!closed) listener.onAlert(a, name()); }
