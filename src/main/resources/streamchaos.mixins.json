@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "com.bobbyboy.streamchaos.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["EntityLookMixin", "BlockSlipMixin", "KeyboardInputMixin", "MouseMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

@@ -1,0 +1,90 @@
+package com.bobbyboy.streamchaos;
+
+import com.bobbyboy.streamchaos.events.*;
+import java.util.*;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Hand;
+
+/** Runs world events inside the streamer's own singleplayer world. Everything here is on the server thread. */
+final class ServerSide {
+	private static final class Running {
+		final ChaosEvent event;
+		final Srv srv;
+		int t;
+		Running(ChaosEvent event, Srv srv) { this.event = event; this.srv = srv; }
+	}
+
+	private static final List<Running> RUNNING = new ArrayList<>();
+	private static final Set<UUID> CLEANED = new HashSet<>();
+	private static volatile UUID streamer;
+
+	static void register() {
+		ServerLifecycleEvents.SERVER_STARTED.register(server -> { RUNNING.clear(); CLEANED.clear(); InventoryVault.worldOpened(); });
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> stopAll());
+		ServerTickEvents.END_SERVER_TICK.register(ServerSide::tick);
+		UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
+			if (!Events.slippery || !(player instanceof ServerPlayerEntity p) || !p.getUuid().equals(streamer) || p.isSpectator()) return ActionResult.PASS;
+			ItemStack held = p.getStackInHand(hand);
+			if (!(held.getItem() instanceof BlockItem)) return ActionResult.PASS;
+			boolean opensMenu = world.getBlockState(hit.getBlockPos()).createScreenHandlerFactory(world, hit.getBlockPos()) != null;
+			if (opensMenu && !p.isSneaking()) return ActionResult.PASS; // chests and furnaces still open
+			p.dropItem(held.split(1), true);
+			return ActionResult.FAIL;
+		});
+	}
+
+	static void start(MinecraftServer server, UUID player, ChaosEvent event) {
+		streamer = player;
+		server.execute(() -> {
+			Srv srv = new Srv(server, player);
+			if (srv.player() == null) return;
+			// Trying the same event twice restarts it
+			RUNNING.removeIf(r -> { if (r.event != event) return false; safely(() -> event.end(r.srv), event); return true; });
+			if (safely(() -> event.begin(srv), event) && event.ticks > 0) RUNNING.add(new Running(event, srv));
+		});
+	}
+
+	static void stopAllSoon(MinecraftServer server) { server.execute(ServerSide::stopAll); }
+
+	private static void stopAll() {
+		for (Running r : RUNNING) safely(() -> r.event.end(r.srv), r.event);
+		RUNNING.clear();
+	}
+
+	private static void tick(MinecraftServer server) {
+		for (Iterator<Running> it = RUNNING.iterator(); it.hasNext();) {
+			Running r = it.next();
+			boolean ok = true;
+			if (r.srv.player() != null && r.srv.player().isAlive()) ok = safely(() -> r.event.run(r.srv, r.t), r.event);
+			if (!ok || ++r.t >= r.event.ticks) {
+				it.remove();
+				safely(() -> r.event.end(r.srv), r.event);
+			}
+		}
+		if (server.getTicks() % 20 == 0)
+			for (Object o : server.getPlayerManager().getPlayerList()) {
+				ServerPlayerEntity p = (ServerPlayerEntity) o;
+				if (CLEANED.add(p.getUuid()) && RUNNING.isEmpty()) Events.cleanUp(new Srv(server, p.getUuid()));
+				InventoryVault.check(server, p);
+			}
+	}
+
+	/** One broken event must never crash a live stream. */
+	private static boolean safely(Runnable r, ChaosEvent e) {
+		try {
+			r.run();
+			return true;
+		} catch (Exception ex) {
+			System.err.println("[Stream Chaos] Event '" + e.name + "' failed: " + ex);
+			ex.printStackTrace();
+			return false;
+		}
+	}
+}

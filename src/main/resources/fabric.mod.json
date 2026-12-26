@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "streamchaos",
+  "version": "${version}",
+  "name": "Stream Chaos",
+  "description": "Your stream chat votes on what happens to you in Minecraft. Works with Twitch, YouTube, Kick and TikTok.",
+  "authors": ["bobbyboy3004"],
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": { "client": ["com.bobbyboy.streamchaos.StreamChaos"] },
+  "mixins": ["streamchaos.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.17.3",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
