@@ -14,7 +14,9 @@ final class Tsunami {
 	private static final int QUIET = Block.NOTIFY_LISTENERS | Block.FORCE_STATE_AND_SKIP_CALLBACKS_AND_DROPS | Block.SKIP_BLOCK_ADDED_CALLBACK;
 	private static final double SPEED = 0.25; // 5 blocks a second: walking gets you caught, sprinting saves you
 
-	private final Set<Long> water = new HashSet<>(), everything = new HashSet<>(), natural = new HashSet<>(), columns = new HashSet<>();
+	private final Set<Long> water = new HashSet<>(), natural = new HashSet<>();
+	/** Every column the wave could reach, and the height it was recorded at. */
+	private final Map<Long, Integer> columns = new HashMap<>();
 	private static final int REACH = 21, DEEP = 40, TALL = 14; // further than spilled water can get
 	private ServerWorld world;
 	private double x, z, dx, dz, baseY;
@@ -61,7 +63,7 @@ final class Tsunami {
 	private void lookAhead() {
 		int cx = (int) Math.floor(x), cz = (int) Math.floor(z), cy = (int) Math.floor(baseY);
 		for (int bx = cx - REACH; bx <= cx + REACH; bx++) for (int bz = cz - REACH; bz <= cz + REACH; bz++) {
-			if (!columns.add(BlockPos.asLong(bx, 0, bz))) continue;
+			if (columns.putIfAbsent(BlockPos.asLong(bx, 0, bz), cy) != null) continue;
 			for (int y = cy - DEEP; y <= cy + TALL; y++) {
 				BlockPos pos = new BlockPos(bx, y, bz);
 				if (world.getBlockState(pos).isOf(Blocks.WATER)) natural.add(pos.asLong());
@@ -88,7 +90,6 @@ final class Tsunami {
 			if (!water.contains(l) && !world.isOutOfHeightLimit(pos) && world.getBlockState(pos).isAir()) {
 				world.setBlockState(pos, source, QUIET);
 				water.add(l);
-				everything.add(l);
 			}
 		}
 	}
@@ -101,25 +102,31 @@ final class Tsunami {
 	void clear() {
 		if (world != null) {
 			for (long l : water) remove(BlockPos.fromLong(l));
+			// Grass dies under the wave, which wakes the water up and makes it spill, sometimes into separate puddles.
+			// So compare the whole area with how it was, instead of following the water.
 			ArrayDeque<BlockPos> check = new ArrayDeque<>();
-			for (long l : everything) check.add(BlockPos.fromLong(l));
-			Set<Long> seen = new HashSet<>(everything);
-			while (!check.isEmpty() && seen.size() < 60_000) {
+			for (Map.Entry<Long, Integer> column : columns.entrySet()) {
+				BlockPos at = BlockPos.fromLong(column.getKey());
+				for (int y = column.getValue() - DEEP; y <= column.getValue() + TALL; y++) {
+					BlockPos pos = new BlockPos(at.getX(), y, at.getZ());
+					if (natural.contains(pos.asLong()) || !world.getBlockState(pos).isOf(Blocks.WATER)) continue;
+					remove(pos);
+					check.add(pos);
+				}
+			}
+			// Water that ran off a cliff, below the part that was recorded
+			for (int n = 0; !check.isEmpty() && n < 20_000; n++) {
 				BlockPos pos = check.poll();
-				BlockState here = world.getBlockState(pos);
-				// Grass dies under the wave, which wakes the water up and makes it spill. Anything that wasn't there before goes.
-				boolean leaked = here.isOf(Blocks.WATER) && !natural.contains(pos.asLong())
-						&& (columns.contains(BlockPos.asLong(pos.getX(), 0, pos.getZ())) || !here.getFluidState().isStill());
-				if (leaked) remove(pos);
-				if (leaked || everything.contains(pos.asLong()))
-					for (Direction d : Direction.values()) {
-						BlockPos next = pos.offset(d);
-						if (seen.add(next.asLong())) check.add(next);
-					}
+				for (Direction d : Direction.values()) {
+					BlockPos next = pos.offset(d);
+					BlockState there = world.getBlockState(next);
+					if (natural.contains(next.asLong()) || !there.isOf(Blocks.WATER) || there.getFluidState().isStill()) continue;
+					remove(next);
+					check.add(next);
+				}
 			}
 		}
 		water.clear();
-		everything.clear();
 		natural.clear();
 		columns.clear();
 		world = null;

@@ -126,7 +126,7 @@ public class RobotTest implements FabricClientGameTest {
 			w.getServer().runCommand("execute at @a run setblock ~8 ~-1 ~8 water"); // a natural pond that has to survive
 			c.waitTicks(5);
 			BlockPos pond = w.getServer().computeOnServer(s -> player(s).getBlockPos().add(8, -1, 8));
-			for (int time : new int[] {70, 200, 420}) {
+			for (int time : new int[] {70, 200, 420, 420, 590}) {
 				go(c, "water_flow");
 				c.waitTicks(time);
 				int wet = water(w);
