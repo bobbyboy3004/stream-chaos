@@ -20,15 +20,17 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0
           export ALSOFT_DRIVERS=null
-          # If the world gets stuck loading, write down what the game was doing
-          (while sleep 5; do
-            if [ "$(grep -c 'World loading finished' test.log 2>/dev/null)" -gt 700 ]; then
-              for p in $(pgrep -f KnotClient; pgrep -f devlaunchinjector); do jstack "$p" > stuck.txt 2>/dev/null && [ -s stuck.txt ] && cat stuck.txt && exit; done
-            fi
-          done) &
-          for try in 1 2 3; do
+          # Fabric's test tool sometimes gets stuck before the world opens (nothing of ours is running then), so restart it
+          for try in 1 2 3 4 5 6; do
+            : > test.log
+            (while sleep 4; do
+              grep -q 'ROBOT\] ok' test.log && exit
+              if [ "$(grep -c 'World loading finished' test.log)" -gt 450 ]; then echo "stuck, restarting"; pkill -f KnotClient; pkill -f devlaunchinjector; exit; fi
+            done) &
+            watcher=$!
             xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest 2>&1 | tee test.log && exit 0
-            grep -q "Timeout loading world" test.log || exit 1 # only a slow computer gets another try
+            kill $watcher 2>/dev/null || true
+            grep -q 'ROBOT\] ok' test.log && exit 1 # the world opened, so this is a real failure
           done
           exit 1
       - uses: actions/upload-artifact@v7
