@@ -1,5 +1,6 @@
 package com.bobbyboy.streamchaos.events;
 
+import com.bobbyboy.streamchaos.compat.Compat;
 import java.util.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -55,7 +56,7 @@ public final class Tsunami {
 		if (t % 3 == 0) move();
 		if (water.contains(p.blockPosition().asLong()) || water.contains(p.blockPosition().above().asLong())) {
 			p.push(dx * 0.09, 0.02, dz * 0.09);
-			p.hurtMarked = true; // tells the game to send the push to the player
+			Compat.sendPush(p);
 		}
 		if (t % 10 == 0) {
 			s.cmd(String.format(Locale.ROOT, "particle minecraft:splash %.2f %.2f %.2f 5 2 5 0.2 120", x, baseY + 4, z));

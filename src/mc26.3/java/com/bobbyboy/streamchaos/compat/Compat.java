@@ -12,6 +12,7 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
@@ -37,7 +38,9 @@ public final class Compat {
 	public static void tell(Player player, Component text) { player.sendSystemMessage(text); }
 	/** A short message above the hotbar. */
 	public static void overlay(Player player, Component text) { player.sendOverlayMessage(text); }
-	public static void drop(Player player, ItemStack stack) { player.drop(stack, true, Prediction.NONE); }
-	public static void giveBack(Player player, ItemStack stack) { player.getInventory().placeItemBackInInventory(stack, Prediction.NONE); }
+	public static void drop(Player player, ItemStack stack) { player.drop(stack, true, Prediction.SERVER_ONLY); }
+	public static void giveBack(Player player, ItemStack stack) { player.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY); }
 	public static SoundInstance uiSound(SoundEvent sound, float pitch) { return SimpleSoundInstance.forUI(sound, pitch); }
+	/** Tells the game to send a push to the player. */
+	public static void sendPush(Player player) { player.syncVelocity = true; }
 }

@@ -40,4 +40,6 @@ public final class Compat {
 	public static void drop(Player player, ItemStack stack) { player.drop(stack, true); }
 	public static void giveBack(Player player, ItemStack stack) { player.getInventory().placeItemBackInInventory(stack); }
 	public static SoundInstance uiSound(SoundEvent sound, float pitch) { return SimpleSoundInstance.forUI(sound, pitch); }
+	/** Tells the game to send a push to the player. */
+	public static void sendPush(Player player) { player.hurtMarked = true; }
 }

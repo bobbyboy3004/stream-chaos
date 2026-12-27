@@ -87,7 +87,7 @@ public class RobotTest implements FabricClientGameTest {
 		c.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
 
 		try (TestSingleplayerContext w = c.worldBuilder().create()) {
-			w.getClientWorld().waitForChunksRender();
+			c.waitTicks(100); // let the world draw
 			for (String cmd : new String[] {"gamemode survival @a", "difficulty normal", "effect give @a resistance infinite 255 true", "effect give @a regeneration infinite 5 true", "give @a dirt 64", "give @a diamond 5"}) w.getServer().runCommand(cmd);
 			c.waitTicks(10);
 
