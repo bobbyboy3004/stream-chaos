@@ -165,6 +165,7 @@ public class RobotTest implements FabricClientGameTest {
 			c.runOnClient(m -> Secrets.begin(m, Secrets.Secret.JUMP));
 			c.getInput().holdKeyFor(o -> o.keyJump, 160);
 			check(c.computeOnClient(m -> Secrets.now == null && !Secrets.red()), "10 jumps survive JUMP");
+			w.getServer().runCommand("execute as @p at @s run fill ~-3 ~-1 ~-3 ~3 ~-1 ~3 dirt"); // the mined hole would trap the robot
 			c.runOnClient(m -> Secrets.begin(m, Secrets.Secret.KEEP_MOVING));
 			c.getInput().holdKeyFor(o -> o.keyLeft, 210);
 			check(c.computeOnClient(m -> Secrets.now == null && !Secrets.red()), "walking survives KEEP MOVING");
@@ -300,6 +301,9 @@ public class RobotTest implements FabricClientGameTest {
 			c.waitTicks(40);
 
 			// Last, because it eats the ground
+			reset(w, c);
+			w.getServer().runCommand("execute as @p at @s align xz run tp @s 1000.5 ~3 1000.5"); // the middle of a chunk
+			c.waitTicks(60);
 			go(c, "letter_chunk");
 			c.waitTicks(20);
 			c.takeScreenshot("letter-chunk");

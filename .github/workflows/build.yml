@@ -19,6 +19,10 @@ jobs:
         with:
           name: stream-chaos-for-minecraft-${{ matrix.mc }}
           path: build/${{ matrix.mc }}/libs/
+      - if: failure()
+        run: |
+          jar=$(find ~/.gradle/caches/fabric-loom .gradle/loom-cache -name 'minecraft*merged*.jar' | grep -vi sources | xargs ls -S | head -1)
+          for c in Commands CommandBox ParseContext CommandSourceStack; do javap -private -cp "$jar" "net.minecraft.commands.$c" | sed 's/net\.minecraft\.//g; s/^ */@ /'; done
       - name: try every event in the real game
         shell: bash
         run: |
@@ -32,7 +36,7 @@ jobs:
               if [ "$(grep -c 'World loading finished' test.log)" -gt 450 ]; then echo "stuck, restarting"; pkill -f KnotClient; pkill -f devlaunchinjector; exit; fi
             done) &
             watcher=$!
-            xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest -Pmc=${{ matrix.mc }} 2>&1 | tee test.log && exit 0
+            timeout 1000 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest -Pmc=${{ matrix.mc }} 2>&1 | tee test.log && exit 0
             kill $watcher 2>/dev/null || true
             grep -q 'ROBOT\] ok' test.log && exit 1 # the world opened, so this is a real failure
           done
