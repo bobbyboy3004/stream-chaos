@@ -7,87 +7,97 @@
 <meta name="description" content="A free Minecraft mod for streamers. Your live chat votes on what happens to you. Works with Twitch, YouTube, Kick and TikTok.">
 <meta property="og:title" content="Stream Chaos">
 <meta property="og:description" content="A free Minecraft mod for streamers. Your live chat votes on what happens to you.">
+<link rel="icon" href="img/icon-256.png">
+<meta property="og:image" content="https://bobbyboy3004.github.io/stream-chaos/img/share.png">
+<meta name="twitter:card" content="summary_large_image">
 <style>
-@font-face{font-family:"Pixelify Sans";font-weight:500;font-display:swap;src:url(fonts/pixelify-sans-latin-500-normal.woff2) format("woff2");unicode-range:U+0-2F,U+3A-FF}
-@font-face{font-family:"Pixelify Sans";font-weight:700;font-display:swap;src:url(fonts/pixelify-sans-latin-700-normal.woff2) format("woff2");unicode-range:U+0-2F,U+3A-FF}
 @font-face{font-family:"Atkinson Hyperlegible";font-weight:400;font-display:swap;src:url(fonts/atkinson-hyperlegible-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:"Atkinson Hyperlegible";font-weight:700;font-display:swap;src:url(fonts/atkinson-hyperlegible-latin-700-normal.woff2) format("woff2")}
-:root{--ground:#17211b;--deep:#0e1511;--line:#34483b;--text:#eaf2e6;--soft:#a9bbab;--lime:#a6e22e;--red:#ff5a4f;--gold:#ffc83d;color-scheme:dark}
+@font-face{font-family:"Montserrat";font-weight:800;font-display:swap;src:url(fonts/montserrat-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"Montserrat";font-weight:900;font-display:swap;src:url(fonts/montserrat-latin-900-normal.woff2) format("woff2")}
+/* Every glitch here is a still picture. Nothing flashes, so people with epilepsy can open the page. */
+:root{--pink:#f04fdc;--blue:#2a4cff;--sky:#7cc4ff;--red:#ff3528;--ink:#0b0b10;--text:#fff;--soft:#b9b9c6;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--ground);color:var(--text);font:18px/1.6 "Atkinson Hyperlegible",system-ui,sans-serif}
-.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
-h1,h2,.px{font-family:"Pixelify Sans","Atkinson Hyperlegible",sans-serif;line-height:1.1;margin:0}
-h1{font-size:clamp(3rem,9vw,5.5rem);font-weight:700}
-h2{font-size:2rem;margin-bottom:16px}
-p{margin:0 0 14px;max-width:62ch}
-a{color:var(--lime)}
-:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-.warn{background:var(--gold);color:#221a00;padding:16px 0}
-.warn strong{display:block;font-size:clamp(1.5rem,5vw,2.4rem);margin-bottom:6px}
-.warn p{margin:0;max-width:none}
-.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;padding-top:64px;padding-bottom:64px}
-.hero p{font-size:1.25rem;margin:18px 0 26px}
-.btn{display:inline-block;border:0;cursor:pointer;background:var(--lime);color:#142000;text-decoration:none;font:700 1.3rem "Pixelify Sans","Atkinson Hyperlegible",sans-serif;padding:14px 24px;box-shadow:inset -4px -4px 0 #6f9c14,inset 4px 4px 0 #d3ff77}
-.btn:hover{background:#b9f046}
-.btn:disabled{background:#4a5a4c;color:#a9bbab;box-shadow:none;cursor:not-allowed}
-.btn.no{background:#2a3a30;color:var(--text);box-shadow:inset -4px -4px 0 #17211b,inset 4px 4px 0 #3f5546}
-dialog{width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:0;border:4px solid var(--gold);background:var(--deep);color:var(--text)}
-dialog::backdrop{background:#000c}
-dialog h2{background:var(--gold);color:#221a00;padding:14px 20px;margin:0;font-size:clamp(1.4rem,5vw,1.9rem)}
-.in{padding:18px 20px 22px}
-.in ul{margin:0 0 14px;padding-left:1.2em}.in li{margin-bottom:6px}
-.ok{display:flex;gap:12px;align-items:flex-start;background:#1d2a22;padding:12px;margin-bottom:16px;cursor:pointer}
-.ok input{width:24px;height:24px;flex:none;margin:2px 0 0;accent-color:var(--lime)}
-.go{display:flex;gap:12px;flex-wrap:wrap}
-.panel{background:var(--deep);border:4px solid var(--line);padding:18px}
-.panel .top{display:flex;justify-content:space-between;font-size:1.2rem;margin-bottom:12px}
-.opt{position:relative;display:flex;gap:12px;width:100%;padding:9px 10px;margin-bottom:8px;border:0;background:#1d2a22;color:var(--text);font:500 1.15rem "Pixelify Sans","Atkinson Hyperlegible",sans-serif;text-align:left;cursor:pointer}
-.opt i{position:absolute;left:0;top:0;bottom:0;width:0;background:#3c5a2a;transition:width .4s}
-.opt span{position:relative}.opt .n{color:var(--gold);min-width:2.2ch}.opt .c{margin-left:auto}
-.opt.win{outline:3px solid var(--lime)}
+html{background:#000;scroll-padding-top:20px}
+body{margin:0;background:#000;color:var(--text);font:18px/1.6 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:hidden}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+h1,h2,h3,.big{font-family:"Montserrat",system-ui,sans-serif;font-weight:900;line-height:1.1;margin:0}
+h1{margin:0}h1 img{display:block;width:100%;height:auto}
+h2{font-size:clamp(2rem,5vw,3rem);letter-spacing:-.02em;margin-bottom:18px;text-shadow:3px 3px 0 var(--red),-2px 0 0 var(--blue)}
+p{margin:0 0 14px;max-width:60ch}
+a{color:var(--sky)}
+:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.hero{position:relative;isolation:isolate;overflow:hidden}
+.hero::before{content:"";position:absolute;z-index:-1;inset:0 0 0 auto;width:min(62vw,900px);background:url(img/mosh.png) left center/cover;image-rendering:pixelated;opacity:.75;-webkit-mask:linear-gradient(90deg,#0000,#000 70%);mask:linear-gradient(90deg,#0000,#000 70%)}
+.hero .wrap{display:grid;grid-template-columns:1.25fr .9fr;gap:56px;align-items:center;padding-top:72px;padding-bottom:84px}
+.hero p{font-size:1.35rem;line-height:1.45;margin:26px 0 30px}
+.btn{position:relative;display:inline-block;border:0;padding:5px;cursor:pointer;text-decoration:none;color:#fff;background:url(img/mosh-btn.png) center/cover #f04fdc;image-rendering:pixelated;font:900 1.35rem "Montserrat",system-ui,sans-serif;box-shadow:-3px -1px 0 #fff,5px 4px 0 var(--red)}
+.btn span{display:block;background:#000;padding:13px 34px;clip-path:polygon(4% 0,100% 0,100% 22%,97% 22%,97% 38%,100% 38%,100% 70%,93% 70%,93% 84%,98% 84%,98% 100%,0 100%,0 74%,5% 74%,5% 58%,0 58%,0 30%,3% 30%,3% 14%,4% 14%)}
+.btn:hover span{clip-path:polygon(9% 0,96% 0,96% 22%,88% 22%,88% 38%,97% 38%,97% 70%,91% 70%,91% 84%,95% 84%,95% 100%,4% 100%,4% 74%,12% 74%,12% 58%,2% 58%,2% 30%,10% 30%,10% 14%,9% 14%)}
+.btn:active{transform:translate(2px,2px);box-shadow:-1px 0 0 #fff,3px 2px 0 var(--red)}
+.btn.s{font-size:1.1rem}.btn.s span{padding:9px 26px}
+.btn:disabled{background:#33333d;box-shadow:none;color:#9a9aa8;cursor:not-allowed;transform:none}
+.btn.no{background:#4a4a58;box-shadow:none}
+.panel{background:#000d;padding:20px;box-shadow:-3px -1px 0 #fff,6px 5px 0 var(--red)}
+.panel .top{display:flex;justify-content:space-between;font-size:1.25rem;margin-bottom:14px}
+.opt{position:relative;display:flex;gap:12px;width:100%;padding:10px 12px;margin-bottom:8px;border:0;background:#1a1a24;color:#fff;font:700 1.08rem "Atkinson Hyperlegible",sans-serif;text-align:left;cursor:pointer}
+.opt i{position:absolute;left:0;top:0;bottom:0;width:0;background:#8a1f80;transition:width .6s}
+.opt:nth-child(even) i{background:#2038c8}
+.opt span{position:relative}.opt .n{color:#ffd9fa;min-width:2.4ch}.opt .c{margin-left:auto}
+.opt.win{outline:3px solid #fff}
 .chat{height:4.9em;overflow:hidden;font-size:.95rem;color:var(--soft);display:flex;flex-direction:column;justify-content:flex-end;margin-top:12px}
-.chat b{color:var(--text)}
-section{padding:52px 0;border-top:4px solid var(--line)}
-.dl{display:grid;gap:10px;margin:0 0 20px;padding:0;list-style:none}
-.dl li{display:flex;align-items:center;gap:20px;background:var(--deep);padding:14px 18px;flex-wrap:wrap}
-.dl .v{font:700 1.6rem "Atkinson Hyperlegible",sans-serif;min-width:6ch}
+.chat b{color:#fff}
+section{padding:68px 0;background:url(img/tear.png) top center/1600px 36px no-repeat;image-rendering:pixelated}
+section .wrap{padding-top:24px}
+.dl{display:grid;gap:14px;margin:26px 0 20px;padding:0;list-style:none}
+.dl li{display:flex;align-items:center;gap:24px;background:var(--ink);padding:18px 26px 18px 22px;border-left:5px solid var(--pink);flex-wrap:wrap}
+.dl li:nth-child(even){border-color:var(--blue)}
+.dl .v{font:900 1.8rem "Montserrat",sans-serif;min-width:5.4ch}
 .dl small{color:var(--soft);flex:1;font-size:1rem}
-.dl .btn{font-size:1.1rem;padding:9px 18px}
+.quiet{color:var(--soft);font-size:1rem}
 ol{padding-left:1.3em;max-width:62ch}ol li{margin-bottom:10px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:32px 48px}
-.two h3{font:700 1.35rem "Pixelify Sans","Atkinson Hyperlegible",sans-serif;margin:0 0 6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:34px 56px}
+.two h3{font-size:1.35rem;margin:0 0 6px}
 .two p{margin:0;color:var(--soft)}
-footer{border-top:4px solid var(--line);padding:32px 0 60px;color:var(--soft);font-size:1rem}
-@media(max-width:800px){.hero{grid-template-columns:1fr;padding-top:40px;padding-bottom:40px;gap:32px}.two{grid-template-columns:1fr}.dl small{flex-basis:100%;order:3}.dl .btn{margin-left:auto}}
+summary{cursor:pointer;font-weight:700;font-size:1.15rem}
+details .two{margin-top:22px}
+dialog{width:min(580px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:26px 28px 30px;border:0;background:#0b0b10;color:#fff;box-shadow:-3px -1px 0 #fff,6px 5px 0 var(--red)}
+dialog::backdrop{background:#000d}
+dialog h2{font-size:1.7rem;text-shadow:none}
+dialog ul{margin:0 0 16px;padding-left:1.2em}dialog li{margin-bottom:7px}
+.ok{display:flex;gap:12px;align-items:flex-start;background:#1a1a24;padding:12px;margin-bottom:22px;cursor:pointer}
+.ok input{width:24px;height:24px;flex:none;margin:2px 0 0;accent-color:var(--pink)}
+.go{display:flex;gap:20px;flex-wrap:wrap}
+footer{padding:40px 0 64px;color:var(--soft);font-size:1rem;background:url(img/tear.png) top right/1600px 36px no-repeat;image-rendering:pixelated}
+footer .wrap{padding-top:24px}
+@media(max-width:860px){.hero .wrap{grid-template-columns:1fr;gap:40px;padding-top:44px;padding-bottom:60px}.hero::before{width:100%;opacity:.4;-webkit-mask:linear-gradient(#0000 35%,#000);mask:linear-gradient(#0000 35%,#000)}.two{grid-template-columns:1fr}.dl small{flex-basis:100%;order:3}.dl .btn{margin-left:auto}.dl li{gap:10px 20px}}
 @media(prefers-reduced-motion:reduce){.opt i{transition:none}}
 </style>
 </head>
 <body>
-<div class="warn"><div class="wrap"><strong class="px">⚠ MOD CONTAINS FLASHING LIGHTS</strong><p>It has flashing and glitching effects. Don't use it if you have photosensitive epilepsy, and warn your viewers.</p></div></div>
-
 <main>
-<div class="wrap hero">
+<div class="hero"><div class="wrap">
   <div>
-    <h1>Stream Chaos</h1>
+    <h1><img src="img/logo.png" width="755" height="240" alt="Stream Chaos"></h1>
     <p>A free Minecraft mod for streamers. Your chat types a number, and the winning event happens to you.</p>
-    <a class="btn" href="#download">Download</a>
+    <a class="btn" href="#download"><span>Download</span></a>
   </div>
   <div class="panel" aria-label="Example vote">
-    <div class="top px"><span id="head">Type a number!</span><span id="time">10</span></div>
+    <div class="top big"><span id="head">Type a number!</span><span id="time">10</span></div>
     <div id="opts"></div>
     <div class="chat" id="chat" aria-hidden="true"></div>
   </div>
-</div>
+</div></div>
 
 <section id="download"><div class="wrap">
   <h2>Download</h2>
   <p>Pick the Minecraft version you play. They all have the same features.</p>
   <ul class="dl" id="dl">
-    <li><span class="v">26.4.1</span><small>Newest. <a href="https://modrinth.com/mod/fabric-api/versions?g=26.4.1">Get Fabric API for 26.4.1</a></small><button class="btn" aria-label="Download for Minecraft 26.4.1" data-v="26.4.1">Download</button></li>
-    <li><span class="v">26.3</span><small><a href="https://modrinth.com/mod/fabric-api/versions?g=26.3">Get Fabric API for 26.3</a></small><button class="btn" aria-label="Download for Minecraft 26.3" data-v="26.3">Download</button></li>
-    <li><span class="v">26.2</span><small><a href="https://modrinth.com/mod/fabric-api/versions?g=26.2">Get Fabric API for 26.2</a></small><button class="btn" aria-label="Download for Minecraft 26.2" data-v="26.2">Download</button></li>
-    <li><span class="v">26.1.2</span><small><a href="https://modrinth.com/mod/fabric-api/versions?g=26.1.2">Get Fabric API for 26.1.2</a></small><button class="btn" aria-label="Download for Minecraft 26.1.2" data-v="26.1.2">Download</button></li>
-    <li><span class="v">1.21.11</span><small><a href="https://modrinth.com/mod/fabric-api/versions?g=1.21.11">Get Fabric API for 1.21.11</a></small><button class="btn" aria-label="Download for Minecraft 1.21.11" data-v="1.21.11">Download</button></li>
+    <li><span class="v">26.4.1</span><small>Newest. <a href="https://modrinth.com/mod/fabric-api/versions?g=26.4.1">Get Fabric API for 26.4.1</a></small><button class="btn s" aria-label="Download for Minecraft 26.4.1" data-v="26.4.1"><span>Download</span></button></li>
+    <li><span class="v">26.3</span><small><a href="https://modrinth.com/mod/fabric-api/versions?g=26.3">Get Fabric API for 26.3</a></small><button class="btn s" aria-label="Download for Minecraft 26.3" data-v="26.3"><span>Download</span></button></li>
+    <li><span class="v">26.2</span><small><a href="https://modrinth.com/mod/fabric-api/versions?g=26.2">Get Fabric API for 26.2</a></small><button class="btn s" aria-label="Download for Minecraft 26.2" data-v="26.2"><span>Download</span></button></li>
+    <li><span class="v">26.1.2</span><small><a href="https://modrinth.com/mod/fabric-api/versions?g=26.1.2">Get Fabric API for 26.1.2</a></small><button class="btn s" aria-label="Download for Minecraft 26.1.2" data-v="26.1.2"><span>Download</span></button></li>
+    <li><span class="v">1.21.11</span><small><a href="https://modrinth.com/mod/fabric-api/versions?g=1.21.11">Get Fabric API for 1.21.11</a></small><button class="btn s" aria-label="Download for Minecraft 1.21.11" data-v="1.21.11"><span>Download</span></button></li>
   </ul>
   <noscript><p>Turn on JavaScript to see the safety warning and download.</p></noscript>
   <p id="done" role="status"></p>
@@ -95,7 +105,7 @@ footer{border-top:4px solid var(--line);padding:32px 0 60px;color:var(--soft);fo
   <ol>
     <li>Install <a href="https://fabricmc.net/use/installer/">Fabric</a> for your Minecraft version.</li>
     <li>Put the Stream Chaos jar and Fabric API in your <b>mods</b> folder. On Windows, press Win + R and type <b>%appdata%\.minecraft\mods</b> to find it.</li>
-    <li>Start Minecraft. The mod shows the flashing lights warning first. Pick <b>less flashing</b> if you aren't sure.</li>
+    <li>Start Minecraft. The mod asks about flashing lights first. Pick <b>less flashing</b> if you aren't sure.</li>
     <li>Open <b>Options &gt; Stream...</b>, pick your platform and type your username.</li>
     <li>Join a singleplayer world and go live. To practice first, turn on <b>Test mode</b>.</li>
   </ol>
@@ -113,36 +123,32 @@ footer{border-top:4px solid var(--line);padding:32px 0 60px;color:var(--soft);fo
   </div>
 </div></section>
 
-<section id="safety"><div class="wrap">
-  <h2>Staying safe</h2>
-  <div class="two">
+<section><div class="wrap">
+  <h2>Good to know</h2>
+  <p>Some events really destroy blocks, so play on a copy of any world you care about. The mod turns itself off on servers. It works in singleplayer and in worlds you open to friends.</p>
+  <p>While you use it, the mod connects to the platforms you pick, and to Streamlabs if you add your key. It reads your chat, follows and donations to run the events.</p>
+  <details id="safety"><summary>Flashing lights and staying safe</summary><div class="two">
     <div><h3>Less flashing</h3><p>Turns off the glitch effects, disco, lightning, fireworks, TNT events and shaking. It's in Options &gt; Stream... &gt; Chaos...</p></div>
     <div><h3>Press Esc to hide effects</h3><p>In singleplayer, Esc hides every screen effect right away. Stop all ends every event.</p></div>
     <div><h3>If you feel strange</h3><p>Stop if you feel dizzy, twitch, get confused or see strangely. Look away, tell someone near you, and see a doctor before you play again.</p></div>
     <div><h3>If someone has a seizure</h3><p>Move hard things away, don't hold them down, and don't put anything in their mouth. Once it stops, roll them onto their side. Call emergency services if it lasts more than 5 minutes, they're hurt, or it's their first one.</p></div>
   </div>
-  <p style="margin-top:28px">These features lower the risk, but they can't make the mod safe for everyone. The flashing hasn't been tested by a lab.</p>
-</div></section>
-
-<section><div class="wrap">
-  <h2>Good to know</h2>
-  <p>Some events really destroy blocks, so play on a copy of any world you care about. The mod turns itself off on servers. It works in singleplayer and in worlds you open to friends.</p>
-  <p>While you use it, the mod connects to the platforms you pick, and to Streamlabs if you add your key. It reads your chat, follows and donations to run the events.</p>
-  <p>This is the first release. If something breaks, <a href="https://github.com/bobbyboy3004/stream-chaos/issues">tell me on GitHub</a>.</p>
+  <p style="margin-top:24px">These features lower the risk, but they can't make the mod safe for everyone. The flashing hasn't been tested by a lab.</p></details>
+  <p style="margin-top:20px">This is an early version. If something breaks, <a href="https://github.com/bobbyboy3004/stream-chaos/issues">tell me on GitHub</a>.</p>
 </div></section>
 </main>
 
 <dialog id="warn" aria-labelledby="wt">
-  <h2 id="wt">⚠ MOD CONTAINS FLASHING LIGHTS</h2>
+  <h2 id="wt">Before you download</h2>
   <div class="in">
     <ul>
-      <li>This mod has flashing and glitching effects. They can cause seizures, even in people who never had one.</li>
+      <li><b>This mod contains flashing lights</b> and glitching effects. They can cause seizures, even in people who never had one.</li>
       <li><b>Don't download it if you have photosensitive epilepsy.</b> If seizures run in your family, ask a doctor first.</li>
       <li>If you feel dizzy, twitch or see strangely, stop playing right away.</li>
       <li>Your viewers see the effects too. Put a warning in your stream title.</li>
     </ul>
     <label class="ok"><input type="checkbox" id="read"><span>I read this warning and I understand the risk. If I'm under 18, a parent or guardian said it's okay.</span></label>
-    <div class="go"><button class="btn" id="agree" disabled>I agree, download</button><button class="btn no" id="back">Go back</button></div>
+    <div class="go"><button class="btn s" id="agree" disabled><span>I agree, download</span></button><button class="btn s no" id="back"><span>Go back</span></button></div>
   </div>
 </dialog>
 
@@ -190,7 +196,7 @@ function round(){
 round();
 const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
 if(!calm){
-  setInterval(()=>{if(!over&&!document.hidden)vote(pick(opts),pick(WHO))},700);
+  setInterval(()=>{if(!over&&!document.hidden)vote(pick(opts),pick(WHO))},1100);
   setInterval(()=>{if(document.hidden)return;
     if(over){if(--time<-4)round();return}
     if(--time<=0){time=0;over=opts.reduce((a,b)=>b.v>a.v?b:a);$("head").textContent=over.e+" wins!"}

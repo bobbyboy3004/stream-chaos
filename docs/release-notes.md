@@ -3,7 +3,10 @@ Flashing and glitching effects can cause seizures, even in people who never had 
 
 **The easiest way to download is [the website](https://bobbyboy3004.github.io/stream-chaos/#download).**
 
-## Safety update
+## New look
+- The mod has its own icon now.
+
+## Safety (added in 1.0.1)
 - The mod stays off until you agree to a flashing lights warning.
 - New **Less flashing** mode: no glitch effects, disco, lightning, fireworks, TNT events or shaking.
 - The glitch blocks on the scoreboard changed too fast. Now they change about 2 times a second.

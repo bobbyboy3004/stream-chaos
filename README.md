@@ -1,3 +1,5 @@
+![Stream Chaos](docs/img/share.png)
+
 # ⚠️ MOD CONTAINS FLASHING LIGHTS ⚠️
 It has flashing and glitching effects. Don't use it if you have photosensitive epilepsy, and warn your viewers.
 
