@@ -359,7 +359,7 @@ public final class Hud {
 			int h = card.height();
 			float in = (w + 10) * size * card.slide, cornerX = right ? screenW - in : in - (w + 4) * size, cornerY = bottom ? y - h * size : y;
 			// Big donations start large in the middle, then fly to the corner
-			float large = Math.max(size, screenW * 0.44f / w), p = card.big < 0.01f ? 0 : card.big;
+			float large = Math.max(size, screenW * 0.36f / w), p = card.big < 0.01f ? 0 : card.big;
 			float scale = size + (large - size) * p;
 			if (front == p > 0) {
 			c.getMatrices().pushMatrix();
