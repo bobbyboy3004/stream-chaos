@@ -262,13 +262,19 @@ public class RobotTest implements FabricClientGameTest {
 			check(c.computeOnClient(m -> !TakeControl.active), "you get control back");
 
 			// Inventory goes away and comes back
+			c.waitTicks(30); // dead zombies drop things a moment later
+			w.getServer().runCommand("kill @e[type=item]");
+			c.waitTicks(2);
 			int had = items(w);
 			go(c, "where_block");
 			c.waitTicks(10);
-			check(had >= 69 && items(w) == 0, "inventory hides (" + had + " items)");
+			int hidden = items(w);
+			check(had >= 69 && hidden == 0, "inventory hides (" + had + " items, then " + hidden + ")");
+			// Something picked up in the middle must not push anything out
+			w.getServer().runCommand("give @a stick 3");
 			stop(c);
 			c.waitTicks(30);
-			check(items(w) == had, "inventory comes back");
+			check(items(w) == had + 3, "inventory comes back (" + had + " and 3 new ones, now " + items(w) + ")");
 
 			// Tsunami arrives and cleans up after itself
 			w.getServer().runCommand("execute at @a run setblock ~8 ~-1 ~8 water"); // a natural pond that has to survive
