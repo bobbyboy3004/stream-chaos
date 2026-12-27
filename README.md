@@ -2,10 +2,10 @@
 This is a Minecraft mod for streamers. It lets your chat cause events. And chaos. Stream chaos. Will and eventually get updates and more features, making you and your chat will have lots of fun with this mod.
 
 
-A Fabric mod for Minecraft 1.21.11. Your live chat votes on what happens to you.
+A Fabric mod for Minecraft 26.4.1, 26.3, 26.2, 26.1.2 and 1.21.11. Your live chat votes on what happens to you.
 
 ## Use it
-1. Put the mod jar and Fabric API in your `mods` folder.
+1. Pick the jar with your Minecraft version in its name, like `stream-chaos-mc26.4.1`. Put it in your `mods` folder with the Fabric API for the same version. Only use one Stream Chaos jar at a time.
 2. Go to **Options > Stream...**, pick your platform and type your username.
 3. Join a world and go live. Viewers type the number next to the event they want. The numbers are random every time.
 
@@ -63,4 +63,6 @@ Kick follows only show when Kick sends the follower's name. Find the key on stre
 - "Where Is My Block?" keeps your items in a file in the world folder and gives them back after 30 seconds, even after a crash.
 
 ## Build
-Push to GitHub and the **build** action makes the jar, or run `gradlew build` with Java 25. The jar lands in `build/libs`.
+Push to GitHub and the **build** action makes and tests a jar for every version. To build one yourself, run `gradlew build -Pmc=26.4.1` with Java 25. The jar lands in `build/26.4.1/libs`.
+
+Code that differs between Minecraft versions is in `src/mc...`, and `versions` says which version uses what.
