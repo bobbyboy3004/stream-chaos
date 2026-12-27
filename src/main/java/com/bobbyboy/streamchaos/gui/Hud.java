@@ -27,12 +27,21 @@ public final class Hud {
 	private static float controlSlide, chaosSlide;
 	private static float slide;                      // 0 hidden, 1 fully in
 	private static final float[] bars = new float[5]; // smoothed vote shares
-	private static long ticks;
+	private static long ticks, lastTick;
+
+	/** True when nothing may flash or shake: Less flashing is on, or they pressed Esc. */
+	static boolean quiet() { return StreamChaos.CONFIG.lessFlashing || paused(); }
+	/** Esc hides every effect right away, in case someone feels unwell. */
+	private static boolean paused() { return Compat.screen() instanceof net.minecraft.client.gui.screens.PauseScreen; }
+	/** A slow blink, 2 times a second at most. */
+	private static boolean blink() { return !quiet() && ticks % 10 < 5; }
 
 	private Hud() {}
 
 	public static void tick() {
-		ticks++;
+		// Real time, not game time. Otherwise the Fast Forward event would make effects flash faster than is safe
+		long now0 = System.nanoTime();
+		if (now0 - lastTick > 45_000_000L) { ticks++; lastTick = now0; }
 		Engine e = StreamChaos.ENGINE;
 		boolean show = e.phase == Engine.Phase.VOTING || e.phase == Engine.Phase.DONOR_PICK || e.phase == Engine.Phase.ROULETTE || (e.phase == Engine.Phase.RESULT && e.ticks < OUT);
 		if (e.phase == Engine.Phase.RESULT && e.ticks >= OUT) slide = 0; // the board already flew away
@@ -129,14 +138,15 @@ public final class Hud {
 	/** Swaps some letters for junk, so text looks broken. */
 	static String broken(String text, int oneIn) {
 		StringBuilder b = new StringBuilder(text);
-		Random r = new Random(ticks / 3 * 977 + text.hashCode());
+		Random r = new Random(ticks / 10 * 977 + text.hashCode());
 		for (int i = 0; i < b.length(); i++) if (b.charAt(i) != ' ' && r.nextInt(oneIn) == 0) b.setCharAt(i, "#%&@$?!/\\X0".charAt(r.nextInt(11)));
 		return b.toString();
 	}
 
 	/** Colored slices and squares over the board during super chaos. */
 	private static void glitchBoard(Draw c, int x, int y, int w, int h) {
-		Random r = new Random(ticks / 3 * 31L);
+		if (quiet()) return;
+		Random r = new Random(ticks / 10 * 31L);
 		for (int i = 0; i < 5; i++) {
 			int gy = y + r.nextInt(h), shift = r.nextInt(17) - 8, tall = 1 + r.nextInt(4);
 			c.fill(x + shift, gy, x + w + shift, gy + tall, Secrets.red() ? 0x50A00010 : 0x5000FFFF);
@@ -165,16 +175,16 @@ public final class Hud {
 		int screenW = Math.round(client.getWindow().getGuiScaledWidth() / scale), screenH = Math.round(client.getWindow().getGuiScaledHeight() / scale);
 		int n = e.options.size(), h = TOP + n * ROW + (e.randomRow ? SMALL + 2 : 0) + 20;
 		int x = screenW - Math.round((W + 8) * slide), y = Math.max(4, (screenH - h) / 2);
-		if (chaos) { // the whole board shakes
-			Random shake = new Random(ticks / 2 * 53L);
+		if (chaos && !quiet()) { // the whole board shakes
+			Random shake = new Random(ticks / 8 * 53L);
 			x += shake.nextInt(5) - 2;
 			y += shake.nextInt(5) - 2;
 		}
 		if (result) x += Math.round(in((time - GO) / (OUT - GO)) * (W + 40)); // everything but the winner flies off
 		int left = Math.max(0, e.phaseLength - e.ticks);
 		boolean hurry = !result && !spin && left <= 100;
-		int red = ticks % 20 < 10 ? 0xFFFF2020 : 0xFF8B0000;
-		frame(c, x, y, W, h, chaos ? red : hurry && ticks % 10 < 5 ? 0xFFFF5555 : 0);
+		int red = quiet() || ticks % 20 < 10 ? 0xFFFF2020 : 0xFF8B0000;
+		frame(c, x, y, W, h, chaos ? red : hurry && blink() ? 0xFFFF5555 : 0);
 
 		String title = spin ? "RANDOM!" : result ? (donor ? "DONOR CHOSE" : "CHAT CHOSE") : donor ? "YOU PICK!" : "TYPE";
 		int size = result || donor || spin ? 2 : 3;
@@ -182,7 +192,7 @@ public final class Hud {
 		big(c, font, shown, x + W / 2 - font.width(title) * size / 2, y + (size == 2 ? 14 : 10), size, chaos ? 0xFFFF3030 : 0, true);
 		if (!result && !spin) {
 			String secs = String.valueOf((left + 19) / 20);
-			big(c, font, secs, x + W - 12 - font.width(secs) * 2, y + 13, 2, hurry && ticks % 10 < 5 ? 0xFFFF5555 : 0xFFFFFFFF, true);
+			big(c, font, secs, x + W - 12 - font.width(secs) * 2, y + 13, 2, hurry && blink() ? 0xFFFF5555 : 0xFFFFFFFF, true);
 			blocks(c, x + 10, y + 35, W - 20, 4, left / (float) Math.max(1, e.phaseLength), hurry || chaos ? 0xFFFF5555 : 0xFFFFFFFF);
 		}
 
@@ -194,7 +204,7 @@ public final class Hud {
 			boolean won = (result && i == e.winner) || (spin && i == e.spinAt), faded = (result || (spin && e.landed)) && !won;
 			if (won && result && time >= GO) continue; // it has left the board, see result()
 			boolean leading = !result && best > 0 && e.round.count(i) == best;
-			if (won) c.fill(x + 7, ry - 1, x + W - 7, ry + ROW - 2, spin && !e.landed || ticks % 10 < 5 ? 0xFFFFFFFF : color);
+			if (won) c.fill(x + 7, ry - 1, x + W - 7, ry + ROW - 2, spin && !e.landed || blink() ? 0xFFFFFFFF : color);
 			c.fill(x + 8, ry, x + W - 8, ry + ROW - 3, clear ? 0x50000000 : 0xFF000000);
 			c.fill(x + 9, ry + 1, x + W - 9, ry + ROW - 4, clear ? 0x30000000 : chaos ? 0xFF3A1016 : 0xFF2A2A36);
 			if (won || leading) c.fill(x + 9, ry + 1, x + W - 9, ry + ROW - 4, alpha(color, won ? 0x70 : 0x40));
@@ -300,7 +310,7 @@ public final class Hud {
 			frame(c, 0, 0, w, h, age < 8 ? 0xFFFFFFFF : color);
 			String secs = t.left() >= 1200 ? t.left() / 1200 + ":" + String.format("%02d", t.left() / 20 % 60) : (t.left() + 19) / 20 + "s";
 			c.text(font, fitted(font, t.event().name, w - 26 - font.width(secs)), 10, 9, 0xFFFFFFFF, true);
-			c.text(font, secs, w - 10 - font.width(secs), 9, hurry && ticks % 10 < 5 ? 0xFFFFFFFF : color, true);
+			c.text(font, secs, w - 10 - font.width(secs), 9, hurry && blink() ? 0xFFFFFFFF : color, true);
 			blocks(c, 10, 20, w - 20, 4, t.left() / (float) Math.max(1, t.total()), color);
 			c.pose().popMatrix();
 			y += top ? (h + 5) * size : -5 * size;
@@ -370,14 +380,14 @@ public final class Hud {
 		Engine e = StreamChaos.ENGINE;
 		Font font = client.font;
 		int w = client.getWindow().getGuiScaledWidth(), h = client.getWindow().getGuiScaledHeight();
-		if (e.phase == Engine.Phase.SUPER_INTRO) {
+		if (e.phase == Engine.Phase.SUPER_INTRO && !paused()) {
 			int t = e.ticks;
 			int dark = Math.max(0, Math.min(255, t < 30 ? t * 255 / 30 : (Engine.INTRO - t) * 255 / 20));
 			c.fill(0, 0, w, h, alpha(0, dark));
-			if (t > 8 && t < Engine.INTRO - 12) glitch(c, font, w, h);
+			if (!quiet() && t > 8 && t < Engine.INTRO - 12) glitch(c, font, w, h);
 			if (t >= 60 && t < Engine.INTRO - 8) {
-				Random shake = new Random(ticks / 2 * 71L);
-				int dx = shake.nextInt(7) - 3, dy = shake.nextInt(5) - 2;
+				Random shake = new Random(ticks / 8 * 71L);
+				int dx = quiet() ? 0 : shake.nextInt(7) - 3, dy = quiet() ? 0 : shake.nextInt(5) - 2;
 				String text = "SUPER CHAOS", shown = t < 80 ? broken(text, 2) : broken(text, 14);
 				huge(c, font, text, shown, w, h / 2 - 22, 8, 0xFF00FFFF, dx - 3, dy);
 				huge(c, font, text, shown, w, h / 2 - 22, 8, 0xFFFF0044, dx + 3, dy);
@@ -424,7 +434,7 @@ public final class Hud {
 		int left = Math.max(0, TakeControl.INTRO + TakeControl.LENGTH - TakeControl.ticks);
 		boolean ready = TakeControl.inCharge(), hurry = ready && left <= 100;
 		clear = StreamChaos.CONFIG.clearBoard;
-		frame(c, x, y, W, h, hurry && ticks % 10 < 5 ? 0xFFFF5555 : 0);
+		frame(c, x, y, W, h, hurry && blink() ? 0xFFFF5555 : 0);
 		clear = false;
 		big(c, font, "TAKE CONTROL", x + W / 2 - font.width("TAKE CONTROL"), y + 11, 2, 0, true);
 		blocks(c, x + 10, y + 31, W - 20, 4, ready ? left / (float) TakeControl.LENGTH : 1, hurry ? 0xFFFF5555 : 0xFFFFFFFF);
@@ -529,7 +539,7 @@ public final class Hud {
 
 	public static void effects(Draw c) {
 		Minecraft client = Minecraft.getInstance();
-		if (client.player == null) return;
+		if (client.player == null || paused()) return;
 		int w = client.getWindow().getGuiScaledWidth(), h = client.getWindow().getGuiScaledHeight();
 		if (ClientFx.blurry) {
 			// The game allows one blur per frame and menus use it, so only blur when no menu is open
@@ -556,7 +566,7 @@ public final class Hud {
 		}
 		if (ClientFx.oldTv) {
 			c.fill(0, 0, w, h, 0x30305030 + (level * 0x20 << 24));
-			for (int y = (int) (ticks % 4); y < h; y += 4) c.fill(0, y, w, y + 1 + level, 0x60000000);
+			for (int y = 0; y < h; y += 4) c.fill(0, y, w, y + 1 + level, 0x60000000);
 			int band = (int) (ticks * 3 % (h + 60)) - 60;
 			c.fill(0, band, w, band + 40, 0x20FFFFFF);
 		}
@@ -603,7 +613,7 @@ public final class Hud {
 		}
 		if (ClientFx.boo) {
 			c.fill(0, 0, w, h, 0xC0000000);
-			huge(c, font, "BOO!", "BOO!", w, h / 2, 16, 0xFFFF3030, (int) (ticks % 4) - 2, (int) (ticks % 3) - 1);
+			huge(c, font, "BOO!", "BOO!", w, h / 2, 16, 0xFFFF3030, 0, 0);
 		}
 		if (ClientFx.fakeDeath) {
 			c.fill(0, 0, w, h, 0xA0500000);
@@ -656,8 +666,8 @@ public final class Hud {
 	private static void letter(Draw c, Font font, int w) {
 		String letter = ClientFx.letter;
 		boolean hurry = ClientFx.letterTicks < 100;
-		frame(c, w / 2 - 36, 14, 72, 88, hurry && ticks % 10 < 5 ? 0xFFFF5555 : 0);
-		int size = hurry && ticks % 10 < 5 ? 7 : 6;
+		frame(c, w / 2 - 36, 14, 72, 88, hurry && blink() ? 0xFFFF5555 : 0);
+		int size = hurry && blink() ? 7 : 6;
 		big(c, font, letter, w / 2 - font.width(letter) * size / 2 + size / 2, 52 - size * 7 / 2, size, hurry ? 0xFFFF5555 : 0xFFFFFFFF, true);
 		String secs = (ClientFx.letterTicks + 19) / 20 + "s";
 		c.text(font, secs, w / 2 - font.width(secs) / 2, 84, 0xFFFFC94D, true);

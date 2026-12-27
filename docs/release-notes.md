@@ -1,8 +1,14 @@
 # ⚠️ MOD CONTAINS FLASHING LIGHTS ⚠️
-It has flashing and glitching effects. Don't use it if you have photosensitive epilepsy, and warn your viewers.
+Flashing and glitching effects can cause seizures, even in people who never had one. **Don't download it if you have photosensitive epilepsy.** Stop playing if you feel dizzy, twitch or see strangely. By downloading, you agree that you read this.
 
-Your live chat votes on what happens to you in Minecraft. Works with Twitch, YouTube, Kick and TikTok.
+**The easiest way to download is [the website](https://bobbyboy3004.github.io/stream-chaos/#download).**
 
-**Download** the jar with your Minecraft version in its name. Put it in your `mods` folder with [Fabric API](https://modrinth.com/mod/fabric-api/versions) for the same version. Then open **Options > Stream...** in the game.
+## Safety update
+- The mod stays off until you agree to a flashing lights warning.
+- New **Less flashing** mode: no glitch effects, disco, lightning, fireworks, TNT events or shaking.
+- The glitch blocks on the scoreboard changed too fast. Now they change about 2 times a second.
+- Fast Forward no longer speeds up the screen effects.
+- Lightning, fireworks and the Random roulette are slower.
+- Esc hides screen effects right away in singleplayer.
 
-This is the first release. Some events destroy blocks, so play on a copy of any world you care about.
+You need [Fabric API](https://modrinth.com/mod/fabric-api/versions) for the same Minecraft version.

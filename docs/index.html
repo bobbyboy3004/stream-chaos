@@ -27,8 +27,18 @@ a{color:var(--lime)}
 .warn p{margin:0;max-width:none}
 .hero{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;padding-top:64px;padding-bottom:64px}
 .hero p{font-size:1.25rem;margin:18px 0 26px}
-.btn{display:inline-block;background:var(--lime);color:#142000;text-decoration:none;font:700 1.3rem "Pixelify Sans","Atkinson Hyperlegible",sans-serif;padding:14px 24px;box-shadow:inset -4px -4px 0 #6f9c14,inset 4px 4px 0 #d3ff77}
+.btn{display:inline-block;border:0;cursor:pointer;background:var(--lime);color:#142000;text-decoration:none;font:700 1.3rem "Pixelify Sans","Atkinson Hyperlegible",sans-serif;padding:14px 24px;box-shadow:inset -4px -4px 0 #6f9c14,inset 4px 4px 0 #d3ff77}
 .btn:hover{background:#b9f046}
+.btn:disabled{background:#4a5a4c;color:#a9bbab;box-shadow:none;cursor:not-allowed}
+.btn.no{background:#2a3a30;color:var(--text);box-shadow:inset -4px -4px 0 #17211b,inset 4px 4px 0 #3f5546}
+dialog{width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:0;border:4px solid var(--gold);background:var(--deep);color:var(--text)}
+dialog::backdrop{background:#000c}
+dialog h2{background:var(--gold);color:#221a00;padding:14px 20px;margin:0;font-size:clamp(1.4rem,5vw,1.9rem)}
+.in{padding:18px 20px 22px}
+.in ul{margin:0 0 14px;padding-left:1.2em}.in li{margin-bottom:6px}
+.ok{display:flex;gap:12px;align-items:flex-start;background:#1d2a22;padding:12px;margin-bottom:16px;cursor:pointer}
+.ok input{width:24px;height:24px;flex:none;margin:2px 0 0;accent-color:var(--lime)}
+.go{display:flex;gap:12px;flex-wrap:wrap}
 .panel{background:var(--deep);border:4px solid var(--line);padding:18px}
 .panel .top{display:flex;justify-content:space-between;font-size:1.2rem;margin-bottom:12px}
 .opt{position:relative;display:flex;gap:12px;width:100%;padding:9px 10px;margin-bottom:8px;border:0;background:#1d2a22;color:var(--text);font:500 1.15rem "Pixelify Sans","Atkinson Hyperlegible",sans-serif;text-align:left;cursor:pointer}
@@ -73,17 +83,20 @@ footer{border-top:4px solid var(--line);padding:32px 0 60px;color:var(--soft);fo
   <h2>Download</h2>
   <p>Pick the Minecraft version you play. They all have the same features.</p>
   <ul class="dl" id="dl">
-    <li><span class="v">26.4.1</span><small>Newest. <a href="https://modrinth.com/mod/fabric-api/versions?g=26.4.1">Get Fabric API for 26.4.1</a></small><a class="btn" aria-label="Download for Minecraft 26.4.1" href="https://github.com/bobbyboy3004/stream-chaos/releases/latest/download/stream-chaos-mc26.4.1.jar">Download</a></li>
-    <li><span class="v">26.3</span><small><a href="https://modrinth.com/mod/fabric-api/versions?g=26.3">Get Fabric API for 26.3</a></small><a class="btn" aria-label="Download for Minecraft 26.3" href="https://github.com/bobbyboy3004/stream-chaos/releases/latest/download/stream-chaos-mc26.3.jar">Download</a></li>
-    <li><span class="v">26.2</span><small><a href="https://modrinth.com/mod/fabric-api/versions?g=26.2">Get Fabric API for 26.2</a></small><a class="btn" aria-label="Download for Minecraft 26.2" href="https://github.com/bobbyboy3004/stream-chaos/releases/latest/download/stream-chaos-mc26.2.jar">Download</a></li>
-    <li><span class="v">26.1.2</span><small><a href="https://modrinth.com/mod/fabric-api/versions?g=26.1.2">Get Fabric API for 26.1.2</a></small><a class="btn" aria-label="Download for Minecraft 26.1.2" href="https://github.com/bobbyboy3004/stream-chaos/releases/latest/download/stream-chaos-mc26.1.2.jar">Download</a></li>
-    <li><span class="v">1.21.11</span><small><a href="https://modrinth.com/mod/fabric-api/versions?g=1.21.11">Get Fabric API for 1.21.11</a></small><a class="btn" aria-label="Download for Minecraft 1.21.11" href="https://github.com/bobbyboy3004/stream-chaos/releases/latest/download/stream-chaos-mc1.21.11.jar">Download</a></li>
+    <li><span class="v">26.4.1</span><small>Newest. <a href="https://modrinth.com/mod/fabric-api/versions?g=26.4.1">Get Fabric API for 26.4.1</a></small><button class="btn" aria-label="Download for Minecraft 26.4.1" data-v="26.4.1">Download</button></li>
+    <li><span class="v">26.3</span><small><a href="https://modrinth.com/mod/fabric-api/versions?g=26.3">Get Fabric API for 26.3</a></small><button class="btn" aria-label="Download for Minecraft 26.3" data-v="26.3">Download</button></li>
+    <li><span class="v">26.2</span><small><a href="https://modrinth.com/mod/fabric-api/versions?g=26.2">Get Fabric API for 26.2</a></small><button class="btn" aria-label="Download for Minecraft 26.2" data-v="26.2">Download</button></li>
+    <li><span class="v">26.1.2</span><small><a href="https://modrinth.com/mod/fabric-api/versions?g=26.1.2">Get Fabric API for 26.1.2</a></small><button class="btn" aria-label="Download for Minecraft 26.1.2" data-v="26.1.2">Download</button></li>
+    <li><span class="v">1.21.11</span><small><a href="https://modrinth.com/mod/fabric-api/versions?g=1.21.11">Get Fabric API for 1.21.11</a></small><button class="btn" aria-label="Download for Minecraft 1.21.11" data-v="1.21.11">Download</button></li>
   </ul>
+  <noscript><p>Turn on JavaScript to see the safety warning and download.</p></noscript>
+  <p id="done" role="status"></p>
   <h2 style="margin-top:40px">Install</h2>
   <ol>
     <li>Install <a href="https://fabricmc.net/use/installer/">Fabric</a> for your Minecraft version.</li>
     <li>Put the Stream Chaos jar and Fabric API in your <b>mods</b> folder. On Windows, press Win + R and type <b>%appdata%\.minecraft\mods</b> to find it.</li>
-    <li>In Minecraft, open <b>Options &gt; Stream...</b>, pick your platform and type your username.</li>
+    <li>Start Minecraft. The mod shows the flashing lights warning first. Pick <b>less flashing</b> if you aren't sure.</li>
+    <li>Open <b>Options &gt; Stream...</b>, pick your platform and type your username.</li>
     <li>Join a singleplayer world and go live. To practice first, turn on <b>Test mode</b>.</li>
   </ol>
 </div></section>
@@ -100,6 +113,17 @@ footer{border-top:4px solid var(--line);padding:32px 0 60px;color:var(--soft);fo
   </div>
 </div></section>
 
+<section id="safety"><div class="wrap">
+  <h2>Staying safe</h2>
+  <div class="two">
+    <div><h3>Less flashing</h3><p>Turns off the glitch effects, disco, lightning, fireworks, TNT events and shaking. It's in Options &gt; Stream... &gt; Chaos...</p></div>
+    <div><h3>Press Esc to hide effects</h3><p>In singleplayer, Esc hides every screen effect right away. Stop all ends every event.</p></div>
+    <div><h3>If you feel strange</h3><p>Stop if you feel dizzy, twitch, get confused or see strangely. Look away, tell someone near you, and see a doctor before you play again.</p></div>
+    <div><h3>If someone has a seizure</h3><p>Move hard things away, don't hold them down, and don't put anything in their mouth. Once it stops, roll them onto their side. Call emergency services if it lasts more than 5 minutes, they're hurt, or it's their first one.</p></div>
+  </div>
+  <p style="margin-top:28px">These features lower the risk, but they can't make the mod safe for everyone. The flashing hasn't been tested by a lab.</p>
+</div></section>
+
 <section><div class="wrap">
   <h2>Good to know</h2>
   <p>Some events really destroy blocks, so play on a copy of any world you care about. The mod turns itself off on servers. It works in singleplayer and in worlds you open to friends.</p>
@@ -108,12 +132,36 @@ footer{border-top:4px solid var(--line);padding:32px 0 60px;color:var(--soft);fo
 </div></section>
 </main>
 
+<dialog id="warn" aria-labelledby="wt">
+  <h2 id="wt">⚠ MOD CONTAINS FLASHING LIGHTS</h2>
+  <div class="in">
+    <ul>
+      <li>This mod has flashing and glitching effects. They can cause seizures, even in people who never had one.</li>
+      <li><b>Don't download it if you have photosensitive epilepsy.</b> If seizures run in your family, ask a doctor first.</li>
+      <li>If you feel dizzy, twitch or see strangely, stop playing right away.</li>
+      <li>Your viewers see the effects too. Put a warning in your stream title.</li>
+    </ul>
+    <label class="ok"><input type="checkbox" id="read"><span>I read this warning and I understand the risk. If I'm under 18, a parent or guardian said it's okay.</span></label>
+    <div class="go"><button class="btn" id="agree" disabled>I agree, download</button><button class="btn no" id="back">Go back</button></div>
+  </div>
+</dialog>
+
 <footer><div class="wrap">
   <p>Made by bobbyboy3004, coded with AI. © 2026 bobbyboy3004, all rights reserved. Free to use and stream. Please don't reupload it. <a href="https://github.com/bobbyboy3004/stream-chaos">All the code and details</a></p>
   <p>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
 </div></footer>
 
 <script>
+{ // nothing downloads until they agree, every time
+  const box=document.getElementById("warn"),read=document.getElementById("read"),agree=document.getElementById("agree");
+  let v="";
+  document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{v=b.dataset.v;read.checked=false;agree.disabled=true;box.showModal()});
+  read.onchange=()=>agree.disabled=!read.checked;
+  document.getElementById("back").onclick=()=>box.close();
+  agree.onclick=()=>{if(!read.checked)return;box.close();
+    document.getElementById("done").textContent="Downloading Stream Chaos for Minecraft "+v+".";
+    location.href="https://github.com/bobbyboy3004/stream-chaos/releases/latest/download/stream-chaos-mc"+v+".jar"};
+}
 const EV=["Zombie Party","Ice Floor","Low Gravity","Slippery Hands","Tsunami","Night","Slow Legs","Glitchy Screen","Take Control","Dirt Salesman"];
 const WHO=["pixel_pete","moss.exe","lavaLlama","ggGoose","tinyCreeper","nightowl77","beanbag"];
 const pick=a=>a[Math.floor(Math.random()*a.length)], $=id=>document.getElementById(id);

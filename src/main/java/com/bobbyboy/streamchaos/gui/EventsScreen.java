@@ -33,7 +33,7 @@ public class EventsScreen extends BaseScreen {
 			ChaosEvent e = Events.ALL.get(page * PER_PAGE + i);
 			int x = left + (i % 2) * 157, y = 24 + (i / 2) * 23;
 			boolean on = !StreamChaos.CONFIG.disabledEvents.contains(e.id);
-			button(x, y, 117, (on ? "[x] " : "[  ] ") + e.name, e.blurb, () -> {
+			button(x, y, 117, (on ? "[x] " : "[  ] ") + e.name, e.blurb + (StreamChaos.CONFIG.lessFlashing && e.flashy() ? "\nOff, because Less flashing is on" : ""), () -> {
 				if (on) StreamChaos.CONFIG.disabledEvents.add(e.id); else StreamChaos.CONFIG.disabledEvents.remove(e.id);
 				rebuildWidgets();
 			});
@@ -42,7 +42,7 @@ public class EventsScreen extends BaseScreen {
 				StreamChaos.ENGINE.trigger(minecraft, e, hell);
 				Compat.setScreen(null);
 			});
-			go.active = minecraft.level != null && Engine.allowed(minecraft) && (e.client || minecraft.getSingleplayerServer() != null);
+			go.active = !(StreamChaos.CONFIG.lessFlashing && e.flashy()) && minecraft.level != null && Engine.allowed(minecraft) && (e.client || minecraft.getSingleplayerServer() != null);
 		}
 		button(left, 190, 80, "< Back", "Previous page", () -> { page = Math.max(0, page - 1); rebuildWidgets(); }).active = page > 0;
 		button(width / 2 - 72, 213, 144, new String[] {"Difficulty: Normal", "Difficulty: Super Chaos", "Difficulty: Donate Chaos"}[hell], "How hard the event is when you press the button next to it", () -> { hell = (hell + 1) % 3; rebuildWidgets(); });

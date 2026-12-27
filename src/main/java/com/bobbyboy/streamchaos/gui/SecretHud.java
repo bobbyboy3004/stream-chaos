@@ -48,6 +48,7 @@ final class SecretHud {
 			c.fill(0, 0, 50 - e, h, a);
 			c.fill(w - 50 + e, 0, w, h, a);
 		}
+		if (Hud.quiet()) return; // only the calm red
 		Random r = new Random(time / 10 * 41L);
 		float drift = time % 10 + partial;
 		for (int i = 0; i < 6; i++) {
@@ -83,7 +84,7 @@ final class SecretHud {
 
 	private static void order(Draw c, Font font, int w, int h, Secrets.Secret s, long time) {
 		c.fill(0, 0, w, h, Math.min(0x60, Secrets.ticks * 8) << 24 | 0x300004);
-		Random shake = new Random(time / 2 * 37L);
+		Random shake = new Random(Hud.quiet() ? 0 : time / 8 * 37L);
 		int size = Math.max(2, Math.min(9, (w - 60) / font.width(s.title))), tw = font.width(s.title) * size;
 		int x = Math.max(12, Math.min(w - tw - 12, Math.round(w * Secrets.spotX) - tw / 2)) + shake.nextInt(5) - 2, y = Math.round(h * Secrets.spotY) + shake.nextInt(3) - 1;
 		String shown = Secrets.ticks < 8 ? Hud.broken(s.title, 3) : s.title;

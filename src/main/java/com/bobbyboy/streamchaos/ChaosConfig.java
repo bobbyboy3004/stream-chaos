@@ -18,6 +18,10 @@ public class ChaosConfig {
 
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
+	/** False until they press "I agree" on the flashing lights warning. The mod does nothing before that. */
+	public boolean agreed = false;
+	/** Leaves out everything that flashes. On until someone picks all effects. */
+	public boolean lessFlashing = true;
 	public boolean multiStream = false;
 	public Set<String> platforms = new LinkedHashSet<>();
 	public Map<String, String> usernames = new LinkedHashMap<>();

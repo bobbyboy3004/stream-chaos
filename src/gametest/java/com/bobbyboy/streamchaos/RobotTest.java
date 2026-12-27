@@ -86,7 +86,22 @@ public class RobotTest implements FabricClientGameTest {
 
 	@Override public void runTest(ClientGameTestContext c) {
 		Srv.loud = true;
-		c.runOnClient(m -> StreamChaos.CONFIG.superChance = 0);
+		// The flashing lights warning comes first, and the mod stays off until you agree
+		c.runOnClient(m -> { StreamChaos.CONFIG.superChance = 0; StreamChaos.CONFIG.agreed = false; StreamChaos.CONFIG.lessFlashing = true; });
+		c.waitForScreen(com.bobbyboy.streamchaos.gui.WarningScreen.class);
+		check(!c.computeOnClient(Engine::allowed), "the mod is off before agreeing");
+		c.waitTicks(70);
+		c.takeScreenshot("warning");
+		c.clickScreenButton("No, keep the mod off");
+		check(!c.computeOnClient(m -> StreamChaos.CONFIG.agreed), "saying no keeps it off");
+		c.clickScreenButton("menu.options");
+		c.clickScreenButton("Stream...");
+		c.waitForScreen(com.bobbyboy.streamchaos.gui.WarningScreen.class);
+		c.waitTicks(70);
+		c.clickScreenButton("I agree: less flashing (safer)");
+		c.waitForScreen(StreamScreen.class);
+		check(c.computeOnClient(m -> StreamChaos.CONFIG.agreed && StreamChaos.CONFIG.lessFlashing), "agreeing turns it on, with less flashing");
+		c.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
 		c.clickScreenButton("menu.options");
 		c.takeScreenshot("options");
 		c.clickScreenButton("Stream...");
@@ -108,6 +123,10 @@ public class RobotTest implements FabricClientGameTest {
 			c.waitTicks(100); // let the world draw
 			for (String cmd : new String[] {"gamemode survival @a", "difficulty normal", "effect give @a resistance infinite 255 true", "effect give @a regeneration infinite 5 true", "give @a dirt 64", "give @a diamond 5"}) w.getServer().runCommand(cmd);
 			c.waitTicks(10);
+
+			check(c.computeOnClient(m -> Events.ALL.stream().filter(ChaosEvent::flashy).noneMatch(e -> StreamChaos.ENGINE.possible(m, e))), "less flashing blocks every flashy event");
+			check(c.computeOnClient(m -> Events.ALL.stream().filter(ChaosEvent::flashy).count()) == 13, "13 flashy events");
+			c.runOnClient(m -> StreamChaos.CONFIG.lessFlashing = false);
 
 			// Voting panel and cards
 			c.runOnClient(m -> StreamChaos.ENGINE.testMode = true);

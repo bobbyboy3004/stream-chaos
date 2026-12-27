@@ -3,6 +3,7 @@ package com.bobbyboy.streamchaos;
 import com.bobbyboy.streamchaos.compat.Compat;
 import com.bobbyboy.streamchaos.gui.Hud;
 import com.bobbyboy.streamchaos.gui.StreamScreen;
+import com.bobbyboy.streamchaos.gui.WarningScreen;
 import java.nio.file.Path;
 import java.util.Random;
 import net.fabricmc.api.ClientModInitializer;
@@ -12,6 +13,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
@@ -24,7 +26,8 @@ public class StreamChaos implements ClientModInitializer {
 	public static final ChaosConfig CONFIG = ChaosConfig.load(FILE);
 	public static final Engine ENGINE = new Engine(CONFIG);
 	private static final Random RANDOM = new Random();
-	private static boolean boo;
+	private static boolean boo, asked;
+	private static int titleTicks;
 
 	public static void save() { CONFIG.save(FILE); }
 
@@ -42,6 +45,11 @@ public class StreamChaos implements ClientModInitializer {
 			Hud.warning(c);
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			// The first thing anyone sees: the flashing lights warning
+			if (!CONFIG.agreed && !asked && Compat.screen() instanceof TitleScreen title && ++titleTicks > 20) {
+				asked = true;
+				Compat.setScreen(new WarningScreen(title, title));
+			}
 			ENGINE.tick(client);
 			Hud.tick();
 			if (client.player != null && !client.isPaused()) control(client, client.player);
@@ -49,7 +57,7 @@ public class StreamChaos implements ClientModInitializer {
 		ClientPlayerBlockBreakEvents.AFTER.register((world, player, pos, state) -> Secrets.mined(Minecraft.getInstance()));
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
 			if (screen instanceof OptionsScreen)
-				Compat.widgets(screen).add(Button.builder(Component.literal("Stream..."), b -> Compat.setScreen(new StreamScreen(screen)))
+				Compat.widgets(screen).add(Button.builder(Component.literal("Stream..."), b -> Compat.setScreen(CONFIG.agreed ? new StreamScreen(screen) : new WarningScreen(screen, new StreamScreen(screen))))
 						.bounds(width - 86, 6, 80, 20).build());
 		});
 	}

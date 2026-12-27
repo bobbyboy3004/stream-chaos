@@ -47,7 +47,12 @@ public class ChaosScreen extends BaseScreen {
 			Compat.setScreen(null);
 			Secrets.tryOne(minecraft);
 		}).active = minecraft.level != null && Engine.allowed(minecraft);
-		button(width / 2 - 77, 213, 153, "Done", "Save and go back", this::onClose);
+		button(left, 213, 153, "Less flashing: " + (config.lessFlashing ? "ON" : "OFF"), "ON is safer. No glitch effects, disco, lightning, fireworks, big explosions or shaking.", () -> {
+			config.lessFlashing = !config.lessFlashing;
+			if (config.lessFlashing) StreamChaos.ENGINE.stopEverything(minecraft);
+			rebuildWidgets();
+		});
+		button(left + 157, 213, 153, "Done", "Save and go back", this::onClose);
 	}
 
 	private void line(Draw c, int y, String text, int color) { c.text(font, text, width / 2 - font.width(text) / 2, y, color, true); }

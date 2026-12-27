@@ -167,7 +167,7 @@ public final class Events {
 		screen("disco", "Disco Time", "Party lights!", 20)
 				.start(s -> ClientFx.disco = true).stop(s -> ClientFx.disco = false);
 		world("lightning", "Zeus Is Mad", "Keep moving!", 12).tick((s, t) -> {
-			if (t % (30 / (1 + s.level * 2)) == 0) s.cmd("summon minecraft:lightning_bolt " + near(5) + " ~ " + near(5));
+			if (t % (30 - s.level * 5) == 0) s.cmd("summon minecraft:lightning_bolt " + near(5) + " ~ " + near(5));
 		});
 		world("cobweb", "Sticky Situation", "You're stuck in cobwebs", 0).guests()
 				.start(s -> s.cmd("fill ~-" + (1 + s.level) + " ~ ~-" + (1 + s.level) + " ~" + (1 + s.level) + " ~" + (1 + s.level) + " ~" + (1 + s.level) + " minecraft:cobweb replace minecraft:air"));
@@ -239,7 +239,7 @@ public final class Events {
 		rain("xp", "XP Rain", "Free levels!", 10, 3, "experience_orb", "{Value:7}", 8);
 		rain("money", "Money Rain", "Emeralds from heaven", 6, 8, "item", "{Item:{id:\"minecraft:emerald\",count:1}}", 8);
 		rain("potatoes", "Potato Rain", "Po-tay-toes", 10, 3, "item", "{Item:{id:\"minecraft:poisonous_potato\",count:1}}", 8);
-		rain("fireworks", "Firework Show", "Ooooh! Aaaah!", 12, 6, "firework_rocket", "{LifeTime:22,FireworksItem:{id:\"minecraft:firework_rocket\",count:1,components:{\"minecraft:fireworks\":{flight_duration:1b,explosions:[{shape:\"large_ball\",colors:[I;16711680,65280,255],has_twinkle:1b}]}}}}", 1);
+		rain("fireworks", "Firework Show", "Ooooh! Aaaah!", 12, 20, "firework_rocket", "{LifeTime:22,FireworksItem:{id:\"minecraft:firework_rocket\",count:1,components:{\"minecraft:fireworks\":{flight_duration:1b,explosions:[{shape:\"large_ball\",colors:[I;16711680,65280,255],has_twinkle:1b}]}}}}", 1);
 		rain("slimes", "Slime Rain", "Splat!", 6, 10, "slime", "{Size:1}", 10);
 
 		// ---------- your body ----------
@@ -351,7 +351,7 @@ public final class Events {
 
 	private static void rain(String id, String name, String blurb, int seconds, int every, String entity, String nbt, int high) {
 		world(id, name, blurb, seconds).tick((s, t) -> {
-			if (t % Math.max(1, every / (1 + s.level)) == 0) s.rain(entity, nbt, 6, high);
+			if (t % Math.max(id.equals("fireworks") ? 10 : 1, every / (1 + s.level)) == 0) s.rain(entity, nbt, 6, high);
 		});
 	}
 

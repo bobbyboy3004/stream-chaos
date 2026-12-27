@@ -39,6 +39,9 @@ public final class ChaosEvent {
 	}
 	public void run(Srv s, int t) { tick.accept(s, t); }
 	public void end(Srv s) { stop.accept(s); }
+	private static final java.util.Set<String> FLASHY = java.util.Set.of("glitch", "disco", "disco_floor", "old_tv", "boo", "lightning", "storm", "fireworks", "tnt", "tnt_rain", "fireballs", "kaboom", "fast_time");
+	/** Can't happen while "Less flashing" is on. */
+	public boolean flashy() { return FLASHY.contains(id); }
 	public boolean needsMonsters() { return needsMonsters; }
 	public boolean overworldOnly() { return overworldOnly; }
 }

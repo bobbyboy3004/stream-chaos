@@ -71,8 +71,11 @@ public final class Engine implements ChatSource.Listener {
 
 	@Override public void onAlert(Alert alert, String via) { Alerts.report(alert, via); }
 
+	/** Only after they agreed to the warning, and only in their own world. */
+	public static boolean allowed(Minecraft client) { return StreamChaos.CONFIG.agreed && ownWorld(client); }
+
 	/** Your own world, with or without friends in it, or a friend's LAN world. Never a server. */
-	public static boolean allowed(Minecraft client) {
+	private static boolean ownWorld(Minecraft client) {
 		return client.getSingleplayerServer() != null || (client.getCurrentServer() != null && client.getCurrentServer().isLan());
 	}
 
@@ -126,7 +129,7 @@ public final class Engine implements ChatSource.Listener {
 		boolean inWorld = client.level != null && client.player != null;
 		if (!inWorld) toldAboutServers = false;
 		if (!inWorld || !allowed(client)) {
-			if (inWorld && !toldAboutServers && !config.platforms.isEmpty()) {
+			if (inWorld && !ownWorld(client) && !toldAboutServers && !config.platforms.isEmpty()) {
 				Compat.tell(client.player, Component.literal("[Stream Chaos] This mod is off on servers. It works in singleplayer and in worlds you open to friends."));
 				toldAboutServers = true;
 			}
@@ -253,7 +256,7 @@ public final class Engine implements ChatSource.Listener {
 		spinAt = spinStep % options.size();
 		double part = spinStep / (double) spinSteps;
 		landed = spinStep >= spinSteps;
-		spinWait = landed ? 18 : 1 + (int) Math.round(12 * part * part * part);
+		spinWait = landed ? 18 : 4 + (int) Math.round(12 * part * part * part);
 		sound(client, "entity.experience_orb.pickup", landed ? 1.6f : 0.7f + 0.6f * (float) part);
 		if (landed) sound(client, "entity.player.levelup", 1.4f);
 	}
@@ -373,6 +376,7 @@ public final class Engine implements ChatSource.Listener {
 
 	/** World events need the streamer's own world. In a friend's LAN world only screen events can happen. */
 	public boolean possible(Minecraft client, ChaosEvent e) {
+		if (config.lessFlashing && e.flashy()) return false;
 		if (e.client) return !clientRunning.containsKey(e);
 		if (client.getSingleplayerServer() == null || client.level == null) return false;
 		if (e.needsMonsters() && client.level.getDifficulty() == Difficulty.PEACEFUL) return false;

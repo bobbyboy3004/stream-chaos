@@ -11,13 +11,9 @@ This is a Minecraft mod for streamers. It lets your chat cause events. And chaos
 A Fabric mod for Minecraft 26.4.1, 26.3, 26.2, 26.1.2 and 1.21.11. Your live chat votes on what happens to you.
 
 ## Download
-| Minecraft | Stream Chaos | You also need |
-|---|---|---|
-| 26.4.1 | [Download](https://github.com/bobbyboy3004/stream-chaos/releases/latest/download/stream-chaos-mc26.4.1.jar) | [Fabric API](https://modrinth.com/mod/fabric-api/versions?g=26.4.1) |
-| 26.3 | [Download](https://github.com/bobbyboy3004/stream-chaos/releases/latest/download/stream-chaos-mc26.3.jar) | [Fabric API](https://modrinth.com/mod/fabric-api/versions?g=26.3) |
-| 26.2 | [Download](https://github.com/bobbyboy3004/stream-chaos/releases/latest/download/stream-chaos-mc26.2.jar) | [Fabric API](https://modrinth.com/mod/fabric-api/versions?g=26.2) |
-| 26.1.2 | [Download](https://github.com/bobbyboy3004/stream-chaos/releases/latest/download/stream-chaos-mc26.1.2.jar) | [Fabric API](https://modrinth.com/mod/fabric-api/versions?g=26.1.2) |
-| 1.21.11 | [Download](https://github.com/bobbyboy3004/stream-chaos/releases/latest/download/stream-chaos-mc1.21.11.jar) | [Fabric API](https://modrinth.com/mod/fabric-api/versions?g=1.21.11) |
+**[Download Stream Chaos](https://bobbyboy3004.github.io/stream-chaos/#download)** for Minecraft 26.4.1, 26.3, 26.2, 26.1.2 or 1.21.11.
+
+You'll see the flashing lights warning first, and you have to agree to it. You also need [Fabric API](https://modrinth.com/mod/fabric-api/versions) for the same Minecraft version.
 
 ## Use it
 1. Pick the jar with your Minecraft version in its name, like `stream-chaos-mc26.4.1`. Put it in your `mods` folder with the Fabric API for the same version. Only use one Stream Chaos jar at a time.
@@ -37,7 +33,13 @@ The smaller fifth number is **Random**. If it wins, a light runs over the 4 even
 There are 10 of them and nobody votes for them. While you are live, STOP has a 10% chance every minute, and so does one of the other nine. You get an order. Disobey, and everything turns red until you mine 100 blocks. Quitting the world doesn't end it, but **Stop all** does. Change the chance in **Options > Stream... > Chaos...**
 
 ## Flashing lights
-The yellow lightning sign is always on screen while the mod is running. The mod has flashing and glitching effects, so please also warn viewers in your stream title. You can turn off single events in **Events...**
+- The mod does nothing until you agree to the warning the first time you open it. You choose **less flashing** or all effects there.
+- **Less flashing** leaves out the glitch effects, disco, lightning, fireworks, TNT events and shaking. Change it in **Options > Stream... > Chaos...**
+- In singleplayer, **Esc** hides every screen effect right away.
+- The yellow lightning sign is always on screen while the mod is running. Please also warn viewers in your stream title.
+- Feeling dizzy, twitching or seeing strangely? Stop playing, look away and tell someone.
+
+This lowers the risk, but it can't make the mod safe for everyone. The flashing hasn't been tested by a lab.
 
 ## Super chaos
 After a vote there is a 40% chance that your screen goes black and super chaos begins: 5 rounds where every event is much worse. Change the chance in **Options > Stream... > Chaos...**
