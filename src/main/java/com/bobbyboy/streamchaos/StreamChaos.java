@@ -31,8 +31,8 @@ public class StreamChaos implements ClientModInitializer {
 
 	@Override public void onInitializeClient() {
 		ServerSide.register();
-		HudElementRegistry.addFirst(Identifier.of("streamchaos", "effects"), (context, counter) -> Hud.effects(context));
-		HudElementRegistry.addLast(Identifier.of("streamchaos", "votes"), (context, counter) -> { Hud.panel(context); Hud.control(context); Hud.donorChaos(context); Hud.alerts(context); Hud.superIntro(context); });
+		HudElementRegistry.addFirst(Identifier.of("streamchaos", "effects"), (context, counter) -> { Hud.partial = counter.getTickProgress(false); Hud.effects(context); });
+		HudElementRegistry.addLast(Identifier.of("streamchaos", "votes"), (context, counter) -> { Hud.timers(context); Hud.panel(context); Hud.result(context); Hud.control(context); Hud.donorChaos(context); Hud.alerts(context); Hud.superIntro(context); Hud.warning(context); });
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			ENGINE.tick(client);
 			Hud.tick();

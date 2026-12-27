@@ -19,7 +19,9 @@ import net.minecraft.world.World;
 /** Connects to chat, runs the votes, and starts whatever wins. Everything except onChat is on the client thread. */
 public final class Engine implements ChatSource.Listener {
 	/** SUPER_INTRO is the black screen before super chaos. In DONOR_PICK and DONOR_CHAOS only the donor's messages count. */
-	public enum Phase { OFF, BREAK, VOTING, RESULT, SUPER_INTRO, DONOR_PICK, DONOR_CHAOS }
+	public enum Phase { OFF, BREAK, VOTING, ROULETTE, RESULT, SUPER_INTRO, DONOR_PICK, DONOR_CHAOS }
+	/** An event that is going on and how many ticks it has left. */
+	public record Timer(ChaosEvent event, int left, int total) {}
 	private record Msg(Platform platform, String user, String name, String text) {}
 
 	public static final int SUPER_ROUNDS = 5, INTRO = 170, CHAOS_LENGTH = 120 * 20;
@@ -45,6 +47,12 @@ public final class Engine implements ChatSource.Listener {
 	public List<ChaosEvent> options = List.of();
 	public VoteRound round = new VoteRound(4);
 	public int ticks, phaseLength, winner;
+	/** True when the board has the extra Random row. Its place is right after the real options. */
+	public boolean randomRow;
+	/** Which row the roulette is on, and whether it has landed. */
+	public int spinAt;
+	public boolean landed;
+	private int spinStep, spinSteps, spinWait;
 	/** Rounds of super chaos left, counting the one being voted on. */
 	public int superLeft;
 	/** Who is choosing right now, and what they chose last. */
@@ -141,6 +149,7 @@ public final class Engine implements ChatSource.Listener {
 		// These finish even if the stream goes offline in the middle
 		ticks++;
 		switch (phase) {
+			case ROULETTE -> { inbox.clear(); spin(client); return; }
 			case RESULT -> { inbox.clear(); if (ticks >= phaseLength) afterResult(); return; }
 			case SUPER_INTRO -> {
 				inbox.clear();
@@ -161,7 +170,7 @@ public final class Engine implements ChatSource.Listener {
 			else if (ticks >= phaseLength && !TakeControl.active) beginVote(client);
 		} else if (phase == Phase.VOTING) {
 			for (Msg m; (m = inbox.poll()) != null;) round.vote(m.platform + ":" + m.user, m.text);
-			if (testMode && random.nextInt(8) == 0) round.vote("test" + random.nextInt(400), String.valueOf(round.code((int) Math.min(options.size() - 1, Math.abs(random.nextGaussian()) * 1.6))));
+			if (testMode && random.nextInt(8) == 0) round.vote("test" + random.nextInt(400), String.valueOf(round.code((int) Math.min(options.size() - (randomRow ? 0 : 1), Math.abs(random.nextGaussian()) * 1.8))));
 			int left = phaseLength - ticks;
 			if (left > 0 && left <= 100 && left % 20 == 0) sound(client, "block.note_block.hat", 1.4f);
 			if (left <= 0) finishVote(client);
@@ -199,30 +208,66 @@ public final class Engine implements ChatSource.Listener {
 		return List.copyOf(pool.subList(0, Math.min(4, pool.size())));
 	}
 
-	private void offer(List<ChaosEvent> events) {
+	private void offer(List<ChaosEvent> events, boolean withRandom) {
 		options = events;
-		round = new VoteRound(events.size(), random);
+		randomRow = withRandom;
+		round = new VoteRound(events.size() + (withRandom ? 1 : 0), random);
 		inbox.clear();
 	}
 
 	private void beginVote(MinecraftClient client) {
 		List<ChaosEvent> events = pick(client);
 		if (events.isEmpty()) { go(Phase.BREAK, 200); return; }
-		offer(events);
+		offer(events, events.size() > 1);
 		go(Phase.VOTING, config.voteSeconds * 20);
 		sound(client, "block.note_block.pling", superChaos() ? 0.6f : 1.2f);
 	}
 
 	private void finishVote(MinecraftClient client) {
 		winner = round.winner(random);
+		if (winner == options.size()) startRoulette(random.nextInt(options.size()));
+		else chosen(client);
+	}
+
+	private void chosen(MinecraftClient client) {
 		reveal(client, superChaos() ? 1 : 0);
 		if (!superChaos()) superNext = random.nextInt(100) < config.superChance;
+	}
+
+	/** Random won: a light runs down the board, slows down and stops on an event. */
+	void startRoulette(int target) {
+		spinAt = spinStep = 0;
+		spinSteps = options.size() * 4 + target;
+		spinWait = 4;
+		landed = false;
+		go(Phase.ROULETTE, 0);
+	}
+
+	private void spin(MinecraftClient client) {
+		if (--spinWait > 0) return;
+		if (landed) { winner = spinAt; chosen(client); return; }
+		spinStep++;
+		spinAt = spinStep % options.size();
+		double part = spinStep / (double) spinSteps;
+		landed = spinStep >= spinSteps;
+		spinWait = landed ? 18 : 1 + (int) Math.round(12 * part * part * part);
+		sound(client, "entity.experience_orb.pickup", landed ? 1.6f : 0.7f + 0.6f * (float) part);
+		if (landed) sound(client, "entity.player.levelup", 1.4f);
+	}
+
+	/** Everything that is going on right now, for the timers in the corner. */
+	public List<Timer> timers() {
+		List<Timer> all = new ArrayList<>();
+		clientRunning.forEach((e, t) -> all.add(new Timer(e, t[1] - t[0], t[1])));
+		all.addAll(ServerSide.timers);
+		all.removeIf(t -> t.event.id.equals("take_control") || t.event.id.equals("letter_chunk")); // these show their own
+		return all;
 	}
 
 	private void reveal(MinecraftClient client, int level) {
 		for (ChaosEvent e : options) recent.addLast(e.id);
 		while (recent.size() > 24) recent.removeFirst();
-		go(Phase.RESULT, 90);
+		go(Phase.RESULT, 100);
 		sound(client, "ui.toast.challenge_complete", level > 0 ? 0.7f : 1.2f);
 		trigger(client, options.get(winner), level);
 	}
@@ -266,7 +311,7 @@ public final class Engine implements ChatSource.Listener {
 		} else {
 			List<ChaosEvent> events = pick(client);
 			if (events.isEmpty()) { donor = null; return; }
-			offer(events);
+			offer(events, false);
 			go(Phase.DONOR_PICK, PICK_LENGTH);
 			sound(client, "ui.toast.challenge_complete", 1);
 		}

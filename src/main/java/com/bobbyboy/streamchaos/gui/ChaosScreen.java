@@ -30,13 +30,15 @@ public class ChaosScreen extends Screen {
 			config.corner = ChaosConfig.Corner.values()[(config.corner.ordinal() + 1) % ChaosConfig.Corner.values().length];
 			clearAndInit();
 		});
-		addDrawableChild(new StreamScreen.Slider(left, 100, "Super chaos", 0, 100, config.superChance, "% chance") { @Override void changed(int v) { config.superChance = v; } });
-		button(left + 157, 100, 153, "Start super chaos now", "5 rounds where every event is much worse", () -> {
+		button(left, 82, 153, "Scoreboard back: " + (config.clearBoard ? "Clear" : "Solid"), "Clear makes the background of the scoreboard see-through", () -> { config.clearBoard = !config.clearBoard; clearAndInit(); });
+		button(left + 157, 82, 153, "Effect timers: " + (config.timers ? "ON" : "OFF"), "Shows how long each effect has left", () -> { config.timers = !config.timers; clearAndInit(); });
+		addDrawableChild(new StreamScreen.Slider(left, 118, "Super chaos", 0, 100, config.superChance, "% chance") { @Override void changed(int v) { config.superChance = v; } });
+		button(left + 157, 118, 153, "Start super chaos now", "5 rounds where every event is much worse", () -> {
 			StreamChaos.save();
 			StreamChaos.ENGINE.startSuper();
 			client.setScreen(null);
 		}).active = client.world != null && Engine.allowed(client);
-		button(left, 142, 310, "Donor powers: " + (config.donorEvents ? "ON" : "OFF"), "$100 lets someone pick an event. $500 puts them in charge for 2 minutes.", () -> { config.donorEvents = !config.donorEvents; clearAndInit(); });
+		button(left, 154, 310, "Donor powers: " + (config.donorEvents ? "ON" : "OFF"), "$100 lets someone pick an event. $500 puts them in charge for 2 minutes.", () -> { config.donorEvents = !config.donorEvents; clearAndInit(); });
 		button(width / 2 - 77, 210, 153, "Done", "Save and go back", this::close);
 	}
 
@@ -46,11 +48,11 @@ public class ChaosScreen extends Screen {
 		super.render(c, mouseX, mouseY, delta);
 		line(c, 8, title.getString(), 0xFFFFFFFF);
 		line(c, 22, "On your screen", 0xFF4DA6FF);
-		line(c, 88, "Super chaos", 0xFFFF5C5C);
-		line(c, 130, "Big donations", 0xFFFFC94D);
-		line(c, 168, "$10 = pops up in the middle first", 0xFFFFFFFF);
-		line(c, 180, "$100 = they pick an event", 0xFFFFFFFF);
-		line(c, 192, "$500 = Donate Chaos for 2 minutes", 0xFFFFFFFF);
+		line(c, 107, "Super chaos", 0xFFFF5C5C);
+		line(c, 143, "Big donations", 0xFFFFC94D);
+		line(c, 178, "$10 = pops up in the middle first", 0xFFFFFFFF);
+		line(c, 188, "$100 = they pick an event", 0xFFFFFFFF);
+		line(c, 198, "$500 = Donate Chaos for 2 minutes", 0xFFFFFFFF);
 	}
 
 	@Override public void close() {

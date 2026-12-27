@@ -14,7 +14,7 @@ public final class TakeControl {
 	}
 
 	/** A few seconds to get ready, then 45 seconds of chat being in charge. */
-	public static final int INTRO = 120, LENGTH = 45 * 20;
+	public static final int INTRO = 160, LENGTH = 45 * 20;
 	private static final int HOLD = 24, HOP = 5;
 	private static final double DEGREES_PER_SECOND = 130;
 	private static final Set<String> LOOK = Set.of("look", "looks", "turn", "camera", "aim", "face", "spin");

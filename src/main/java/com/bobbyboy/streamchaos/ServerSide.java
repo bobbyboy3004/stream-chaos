@@ -28,6 +28,7 @@ final class ServerSide {
 	static volatile int failures;
 	/** How many events are going on right now. */
 	static volatile int running;
+	static volatile List<Engine.Timer> timers = List.of();
 
 	static void register() {
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> { RUNNING.clear(); CLEANED.clear(); InventoryVault.worldOpened(); });
@@ -61,6 +62,7 @@ final class ServerSide {
 	private static void stopAll() {
 		for (Running r : RUNNING) safely(() -> r.event.end(r.srv), r.event);
 		RUNNING.clear();
+		timers = List.of();
 		running = 0;
 	}
 
@@ -75,6 +77,7 @@ final class ServerSide {
 			}
 		}
 		running = RUNNING.size();
+		timers = RUNNING.stream().map(r -> new Engine.Timer(r.event, r.length - r.t, r.length)).toList();
 		if (server.getTicks() % 20 == 0)
 			for (Object o : server.getPlayerManager().getPlayerList()) {
 				ServerPlayerEntity p = (ServerPlayerEntity) o;

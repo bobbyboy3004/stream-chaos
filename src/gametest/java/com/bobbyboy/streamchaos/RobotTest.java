@@ -114,10 +114,33 @@ public class RobotTest implements FabricClientGameTest {
 			check(c.computeOnClient(m -> StreamChaos.ENGINE.superChaos() && StreamChaos.ENGINE.phase == Engine.Phase.VOTING), "super chaos starts");
 			c.takeScreenshot("super-chaos-board");
 			c.runOnClient(m -> StreamChaos.ENGINE.superLeft = 1); // skip to the last round
-			c.waitTicks(330);
+			for (int i = 0; i < 60 && c.computeOnClient(m -> StreamChaos.ENGINE.superChaos()); i++) c.waitTicks(10);
 			check(!c.computeOnClient(m -> StreamChaos.ENGINE.superChaos()), "super chaos ends");
 			c.runOnClient(m -> StreamChaos.ENGINE.testMode = false);
 			stop(c);
+			reset(w, c);
+
+			// Random: the light runs, stops on the right event, and that event happens with a timer
+			c.runOnClient(m -> { StreamChaos.CONFIG.voteSeconds = 90; StreamChaos.ENGINE.testMode = true; });
+			for (int i = 0; i < 40 && c.computeOnClient(m -> StreamChaos.ENGINE.phase) != Engine.Phase.VOTING; i++) c.waitTicks(10);
+			check(c.computeOnClient(m -> StreamChaos.ENGINE.randomRow && StreamChaos.ENGINE.options.size() == 4), "the board has 4 events and Random");
+			c.runOnClient(m -> {
+				StreamChaos.ENGINE.options = java.util.List.of(Events.byId("speed"), Events.byId("tunnel"), Events.byId("giant"), Events.byId("legs"));
+				StreamChaos.ENGINE.startRoulette(2);
+			});
+			c.waitTicks(20);
+			c.takeScreenshot("roulette");
+			for (int i = 0; i < 40 && c.computeOnClient(m -> StreamChaos.ENGINE.phase) != Engine.Phase.RESULT; i++) c.waitTicks(5);
+			check(c.computeOnClient(m -> StreamChaos.ENGINE.phase == Engine.Phase.RESULT && StreamChaos.ENGINE.winner == 2), "roulette stops where it should");
+			c.waitTicks(22);
+			c.takeScreenshot("winner-flying");
+			c.waitTicks(25);
+			c.takeScreenshot("winner-in-corner");
+			check(c.computeOnClient(m -> StreamChaos.ENGINE.timers().stream().anyMatch(t -> t.event().id.equals("giant") && t.left() > 400)), "the timer shows");
+			c.runOnClient(m -> { StreamChaos.CONFIG.clearBoard = true; StreamChaos.CONFIG.voteSeconds = 10; StreamChaos.ENGINE.testMode = false; });
+			stop(c);
+			c.waitTicks(3);
+			check(c.computeOnClient(m -> StreamChaos.ENGINE.timers().isEmpty()), "timers go away");
 			reset(w, c);
 
 			// Donors

@@ -16,6 +16,11 @@ If this event wins, chat plays for 45 seconds. Your WASD, Space and mouse look a
 
 Viewers type `w`, `a`, `s`, `d`, `jump`, `walk forwards`, `go left`, `look up`, `turn around` and so on. "Left" means walk left, "look left" means turn left. The newest command wins. If you press **Try** while you aren't live, pretend viewers play.
 
+The smaller fifth number is **Random**. If it wins, a light runs over the 4 events and stops on one.
+
+## Flashing lights
+The yellow lightning sign is always on screen while the mod is running. The mod has flashing and glitching effects, so please also warn viewers in your stream title. You can turn off single events in **Events...**
+
 ## Super chaos
 After a vote there is a 40% chance that your screen goes black and super chaos begins: 5 rounds where every event is much worse. Change the chance in **Options > Stream... > Chaos...**
 

@@ -28,6 +28,9 @@ public class ChaosConfig {
 	/** Percent of the full size. */
 	public int boardSize = 65, cardSize = 65;
 	public int maxCards = 3;
+	/** See-through scoreboard. */
+	public boolean clearBoard = false;
+	public boolean timers = true;
 	/** Chance in percent that super chaos starts after a vote. */
 	public int superChance = 40;
 	public boolean donorEvents = true;
