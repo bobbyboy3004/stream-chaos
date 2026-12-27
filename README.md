@@ -1,3 +1,6 @@
+# ⚠️ MOD CONTAINS FLASHING LIGHTS ⚠️
+It has flashing and glitching effects. Don't use it if you have photosensitive epilepsy, and warn your viewers.
+
 # stream-chaos
 
 !MOD CONTAINS FLASHING LIGHTS!
@@ -15,8 +18,6 @@ A Fabric mod for Minecraft 26.4.1, 26.3, 26.2, 26.1.2 and 1.21.11. Your live cha
 | 26.2 | [Download](https://github.com/bobbyboy3004/stream-chaos/releases/latest/download/stream-chaos-mc26.2.jar) | [Fabric API](https://modrinth.com/mod/fabric-api/versions?g=26.2) |
 | 26.1.2 | [Download](https://github.com/bobbyboy3004/stream-chaos/releases/latest/download/stream-chaos-mc26.1.2.jar) | [Fabric API](https://modrinth.com/mod/fabric-api/versions?g=26.1.2) |
 | 1.21.11 | [Download](https://github.com/bobbyboy3004/stream-chaos/releases/latest/download/stream-chaos-mc1.21.11.jar) | [Fabric API](https://modrinth.com/mod/fabric-api/versions?g=1.21.11) |
-
-**Flashing lights:** this mod has flashing and glitching effects.
 
 ## Use it
 1. Pick the jar with your Minecraft version in its name, like `stream-chaos-mc26.4.1`. Put it in your `mods` folder with the Fabric API for the same version. Only use one Stream Chaos jar at a time.
