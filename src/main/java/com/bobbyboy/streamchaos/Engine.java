@@ -8,13 +8,13 @@ import com.bobbyboy.streamchaos.events.ChaosEvent;
 import com.bobbyboy.streamchaos.events.Events;
 import java.util.*;
 import java.util.concurrent.ConcurrentLinkedQueue;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.World;
+import net.minecraft.world.level.Level;
 
 /** Connects to chat, runs the votes, and starts whatever wins. Everything except onChat is on the client thread. */
 public final class Engine implements ChatSource.Listener {
@@ -72,14 +72,14 @@ public final class Engine implements ChatSource.Listener {
 	@Override public void onAlert(Alert alert, String via) { Alerts.report(alert, via); }
 
 	/** Your own world, with or without friends in it, or a friend's LAN world. Never a server. */
-	public static boolean allowed(MinecraftClient client) {
-		return client.getServer() != null || (client.getCurrentServerEntry() != null && client.getCurrentServerEntry().isLocal());
+	public static boolean allowed(Minecraft client) {
+		return client.getSingleplayerServer() != null || (client.getCurrentServer() != null && client.getCurrentServer().isLan());
 	}
 
 	/** Call after any platform, username or key change. */
 	public void reconnect() {
 		disconnect();
-		if (!allowed(MinecraftClient.getInstance())) return;
+		if (!allowed(Minecraft.getInstance())) return;
 		for (Platform p : Platform.values())
 			if (config.on(p) && !config.user(p).isEmpty()) {
 				ChatSource s = ChatSource.create(p, config.user(p), config.tiktokKey, this);
@@ -122,12 +122,12 @@ public final class Engine implements ChatSource.Listener {
 		};
 	}
 
-	public void tick(MinecraftClient client) {
-		boolean inWorld = client.world != null && client.player != null;
+	public void tick(Minecraft client) {
+		boolean inWorld = client.level != null && client.player != null;
 		if (!inWorld) toldAboutServers = false;
 		if (!inWorld || !allowed(client)) {
 			if (inWorld && !toldAboutServers && !config.platforms.isEmpty()) {
-				client.player.sendMessage(Text.literal("[Stream Chaos] This mod is off on servers. It works in singleplayer and in worlds you open to friends."), false);
+				client.player.displayClientMessage(Component.literal("[Stream Chaos] This mod is off on servers. It works in singleplayer and in worlds you open to friends."), false);
 				toldAboutServers = true;
 			}
 			Alerts.clear();
@@ -201,7 +201,7 @@ public final class Engine implements ChatSource.Listener {
 
 	// ---------- normal votes ----------
 
-	private List<ChaosEvent> pick(MinecraftClient client) {
+	private List<ChaosEvent> pick(Minecraft client) {
 		List<ChaosEvent> pool = new ArrayList<>();
 		for (ChaosEvent e : Events.ALL) if (!config.disabledEvents.contains(e.id) && possible(client, e)) pool.add(e);
 		List<ChaosEvent> fresh = new ArrayList<>(pool);
@@ -218,7 +218,7 @@ public final class Engine implements ChatSource.Listener {
 		inbox.clear();
 	}
 
-	private void beginVote(MinecraftClient client) {
+	private void beginVote(Minecraft client) {
 		List<ChaosEvent> events = pick(client);
 		if (events.isEmpty()) { go(Phase.BREAK, 200); return; }
 		offer(events, events.size() > 1);
@@ -226,13 +226,13 @@ public final class Engine implements ChatSource.Listener {
 		sound(client, "block.note_block.pling", superChaos() ? 0.6f : 1.2f);
 	}
 
-	private void finishVote(MinecraftClient client) {
+	private void finishVote(Minecraft client) {
 		winner = round.winner(random);
 		if (winner == options.size()) startRoulette(random.nextInt(options.size()));
 		else chosen(client);
 	}
 
-	private void chosen(MinecraftClient client) {
+	private void chosen(Minecraft client) {
 		reveal(client, superChaos() ? 1 : 0);
 		if (!superChaos()) superNext = random.nextInt(100) < config.superChance;
 	}
@@ -246,7 +246,7 @@ public final class Engine implements ChatSource.Listener {
 		go(Phase.ROULETTE, 0);
 	}
 
-	private void spin(MinecraftClient client) {
+	private void spin(Minecraft client) {
 		if (--spinWait > 0) return;
 		if (landed) { winner = spinAt; chosen(client); return; }
 		spinStep++;
@@ -267,7 +267,7 @@ public final class Engine implements ChatSource.Listener {
 		return all;
 	}
 
-	private void reveal(MinecraftClient client, int level) {
+	private void reveal(Minecraft client, int level) {
 		for (ChaosEvent e : options) recent.addLast(e.id);
 		while (recent.size() > 24) recent.removeFirst();
 		go(Phase.RESULT, 100);
@@ -291,7 +291,7 @@ public final class Engine implements ChatSource.Listener {
 		superNext = false;
 		donor = null;
 		go(Phase.SUPER_INTRO, INTRO);
-		sound(MinecraftClient.getInstance(), "entity.warden.sonic_boom", 0.5f);
+		sound(Minecraft.getInstance(), "entity.warden.sonic_boom", 0.5f);
 	}
 
 	// ---------- big donations ----------
@@ -301,7 +301,7 @@ public final class Engine implements ChatSource.Listener {
 		if (config.donorEvents && a.usd() >= PICK_USD && donors.size() < 20) donors.addLast(a);
 	}
 
-	private void beginDonor(MinecraftClient client, Alert a) {
+	private void beginDonor(Minecraft client, Alert a) {
 		donor = a;
 		lastPick = "";
 		boolean chaos = a.usd() >= CHAOS_USD;
@@ -327,7 +327,7 @@ public final class Engine implements ChatSource.Listener {
 		return !who.isEmpty() && (who.equals(plain(m.name)) || who.equals(plain(m.user)));
 	}
 
-	private void donorPick(MinecraftClient client) {
+	private void donorPick(Minecraft client) {
 		int choice = -1;
 		for (Msg m; (m = inbox.poll()) != null;) {
 			if (!fromDonor(m)) continue;
@@ -344,7 +344,7 @@ public final class Engine implements ChatSource.Listener {
 		reveal(client, 1);
 	}
 
-	private void donorChaos(MinecraftClient client) {
+	private void donorChaos(Minecraft client) {
 		if (gap > 0) gap--;
 		silence++;
 		for (Msg m; gap == 0 && (m = inbox.poll()) != null;) if (fromDonor(m)) unleash(client, Events.find(m.text));
@@ -360,7 +360,7 @@ public final class Engine implements ChatSource.Listener {
 		}
 	}
 
-	private void unleash(MinecraftClient client, ChaosEvent e) {
+	private void unleash(Minecraft client, ChaosEvent e) {
 		if (e == null || !possible(client, e)) return;
 		lastPick = e.name;
 		gap = CHAOS_GAP;
@@ -372,19 +372,19 @@ public final class Engine implements ChatSource.Listener {
 	// ---------- running events ----------
 
 	/** World events need the streamer's own world. In a friend's LAN world only screen events can happen. */
-	public boolean possible(MinecraftClient client, ChaosEvent e) {
+	public boolean possible(Minecraft client, ChaosEvent e) {
 		if (e.client) return !clientRunning.containsKey(e);
-		if (client.getServer() == null || client.world == null) return false;
-		if (e.needsMonsters() && client.world.getDifficulty() == Difficulty.PEACEFUL) return false;
-		return !e.overworldOnly() || client.world.getRegistryKey() == World.OVERWORLD;
+		if (client.getSingleplayerServer() == null || client.level == null) return false;
+		if (e.needsMonsters() && client.level.getDifficulty() == Difficulty.PEACEFUL) return false;
+		return !e.overworldOnly() || client.level.dimension() == Level.OVERWORLD;
 	}
 
-	public void trigger(MinecraftClient client, ChaosEvent e) { trigger(client, e, 0); }
+	public void trigger(Minecraft client, ChaosEvent e) { trigger(client, e, 0); }
 
-	public void trigger(MinecraftClient client, ChaosEvent e, int level) {
+	public void trigger(Minecraft client, ChaosEvent e, int level) {
 		if (client.player == null || !allowed(client)) return;
 		if (!e.client) {
-			if (client.getServer() != null) ServerSide.start(client.getServer(), client.player.getUuid(), e, level);
+			if (client.getSingleplayerServer() != null) ServerSide.start(client.getSingleplayerServer(), client.player.getUUID(), e, level);
 			return;
 		}
 		ClientFx.level = level;
@@ -416,17 +416,17 @@ public final class Engine implements ChatSource.Listener {
 	}
 
 	/** The panic button: ends every event right now, and super chaos and donate chaos too. */
-	public void stopEverything(MinecraftClient client) {
+	public void stopEverything(Minecraft client) {
 		stopClientEvents();
 		Alerts.clear();
 		donors.clear();
 		bannerTicks = 0;
 		Secrets.cancel();
 		calm();
-		if (client.getServer() != null) ServerSide.stopAllSoon(client.getServer());
+		if (client.getSingleplayerServer() != null) ServerSide.stopAllSoon(client.getSingleplayerServer());
 	}
 
-	static void sound(MinecraftClient client, String id, float pitch) {
-		client.getSoundManager().play(PositionedSoundInstance.ui(SoundEvent.of(Identifier.ofVanilla(id)), pitch));
+	static void sound(Minecraft client, String id, float pitch) {
+		client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace(id)), pitch));
 	}
 }

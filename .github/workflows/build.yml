@@ -2,6 +2,10 @@ name: build
 on: [push, workflow_dispatch]
 jobs:
   build:
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ['1.21.11', '26.1.2', '26.2', '26.3', '26.4.1']
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -10,8 +14,10 @@ jobs:
           java-version: '25'
           distribution: 'microsoft'
           cache: 'gradle'
-      - run: |
-          chmod +x ./gradlew
-          ./gradlew migrateMappings --mappings "net.minecraft:mappings:1.21.11" --input src/main/java --output moj/main
-          ./gradlew migrateMappings --mappings "net.minecraft:mappings:1.21.11" --input src/gametest/java --output moj/gametest
-          echo; tar cJf - moj | base64 -w 180 | sed 's/^/@@B64 /'
+      - run: chmod +x ./gradlew && ./gradlew compileJava compileGametestJava -Pmc=${{ matrix.mc }} --continue
+      - if: failure()
+        run: |
+          jar=$(find ~/.gradle/caches/fabric-loom .gradle/loom-cache -name 'minecraft-*.jar' 2>/dev/null | grep -v -i 'sources\|intermediary\|backup' | xargs ls -S | head -1); echo "$jar"
+          for c in client.gui.GuiGraphicsExtractor client.gui.screens.Screen client.Minecraft client.gui.Gui client.Options client.MouseHandler client.player.KeyboardInput client.player.LocalPlayer client.gui.components.EditBox client.gui.components.AbstractSliderButton client.multiplayer.ServerData client.multiplayer.MultiPlayerGameMode world.entity.player.Player server.MinecraftServer world.entity.Entity world.level.material.FlowingFluid world.level.Level commands.Commands world.entity.EntityType; do
+            echo "@@ $c"; javap -protected -cp "$jar" "net.minecraft.$c" 2>/dev/null | sed 's/net\.minecraft\.//g; s/^ */@ /' | grep -vE '\$|lambda' | head -260
+          done

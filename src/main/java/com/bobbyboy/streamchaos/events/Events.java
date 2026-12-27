@@ -3,19 +3,19 @@ package com.bobbyboy.streamchaos.events;
 import com.bobbyboy.streamchaos.ClientFx;
 import com.bobbyboy.streamchaos.TakeControl;
 import java.util.*;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.SpawnReason;
-import net.minecraft.entity.passive.WanderingTraderEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.village.TradeOffer;
-import net.minecraft.village.TradedItem;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.trading.ItemCost;
+import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 /** Every event chat can vote for. Add a new one by adding a block to the list. */
 public final class Events {
@@ -81,28 +81,28 @@ public final class Events {
 		screen("glitch", "Why Is My Screen Glitchy?", "Have you tried turning it off and on?", 30)
 				.start(s -> ClientFx.glitch = true).stop(s -> ClientFx.glitch = false);
 
-		WanderingTraderEntity[] trader = new WanderingTraderEntity[1];
+		WanderingTrader[] trader = new WanderingTrader[1];
 		world("leave_me", "Leave Me Alone!", "1 dirt for 64 emeralds. Great deal!", 60).start(s -> {
-			WanderingTraderEntity t = (WanderingTraderEntity) EntityType.WANDERING_TRADER.spawn(s.world(), s.spotNear(6, 10), SpawnReason.EVENT);
+			WanderingTrader t = (WanderingTrader) EntityType.WANDERING_TRADER.spawn(s.world(), s.spotNear(6, 10), EntitySpawnReason.EVENT);
 			if (t == null) return;
-			t.setCustomName(Text.literal("Dirt Salesman"));
-			t.addCommandTag("streamchaos");
+			t.setCustomName(Component.literal("Dirt Salesman"));
+			t.addTag("streamchaos");
 			t.setDespawnDelay(1400);
 			t.getOffers().clear();
-			t.getOffers().add(new TradeOffer(new TradedItem(Items.EMERALD, 64), new ItemStack(Items.DIRT), 9999, 0, 0f));
+			t.getOffers().add(new MerchantOffer(new ItemCost(Items.EMERALD, 64), new ItemStack(Items.DIRT), 9999, 0, 0f));
 			trader[0] = t;
 		}).tick((s, t) -> {
-			WanderingTraderEntity who = trader[0];
+			WanderingTrader who = trader[0];
 			if (who == null || !who.isAlive()) return;
-			ServerPlayerEntity p = s.player();
+			ServerPlayer p = s.player();
 			if (t % 5 == 0) {
-				if (who.squaredDistanceTo(p) > 24 * 24) {
+				if (who.distanceToSqr(p) > 24 * 24) {
 					BlockPos spot = s.spotNear(4, 8);
-					who.refreshPositionAndAngles(spot, 0, 0);
+					who.snapTo(spot, 0, 0);
 				}
-				who.getNavigation().startMovingTo(p, 1.15);
+				who.getNavigation().moveTo(p, 1.15);
 			}
-			if (t % 120 == 20) p.sendMessage(Text.literal("<Dirt Salesman> " + TRADER_LINES[Srv.RANDOM.nextInt(TRADER_LINES.length)]), false);
+			if (t % 120 == 20) p.displayClientMessage(Component.literal("<Dirt Salesman> " + TRADER_LINES[Srv.RANDOM.nextInt(TRADER_LINES.length)]), false);
 		}).stop(s -> { if (trader[0] != null) trader[0].discard(); trader[0] = null; });
 
 		screen("glasses", "I Need Glasses", "Who can even read this?", 30)
@@ -143,17 +143,17 @@ public final class Events {
 		});
 		world("dizzy", "I Don't Feel So Good", "The world is spinning", 20).guests().start(s -> s.effect("nausea", s.secs(20), 0));
 		world("butter", "Butterfingers", "You keep dropping your stuff", 30).tick((s, t) -> {
-			if (t % (80 / (1 + s.level * 2)) == 10 && !s.player().getInventory().getSelectedStack().isEmpty()) {
-				s.player().dropSelectedItem(false);
+			if (t % (80 / (1 + s.level * 2)) == 10 && !s.player().getInventory().getSelectedItem().isEmpty()) {
+				s.player().drop(false);
 				s.sound("entity.item.pickup", 1, 0.5f);
 			}
 		});
 		world("shuffle", "Who Touched My Stuff?", "Your inventory got shuffled", 0).guests().start(s -> {
-			PlayerInventory inv = s.player().getInventory();
+			Inventory inv = s.player().getInventory();
 			List<ItemStack> items = new ArrayList<>();
-			for (int i = 0; i < 36; i++) items.add(inv.getStack(i).copy());
+			for (int i = 0; i < 36; i++) items.add(inv.getItem(i).copy());
 			Collections.shuffle(items, Srv.RANDOM);
-			for (int i = 0; i < 36; i++) inv.setStack(i, items.get(i));
+			for (int i = 0; i < 36; i++) inv.setItem(i, items.get(i));
 			s.sound("entity.enderman.teleport", 1, 1.4f);
 		});
 		screen("wrong_way", "Wrong Way!", "Your mouse is backwards", 30)
@@ -181,7 +181,7 @@ public final class Events {
 		});
 		world("punch", "One Punch", "You're super strong", 20).guests().start(s -> s.effect("strength", s.secs(20), 60));
 		world("teleport", "Where Am I?", "Teleported somewhere random", 0).guests().overworld().start(s -> {
-			BlockPos p = s.player().getBlockPos();
+			BlockPos p = s.player().blockPosition();
 			s.effect("resistance", 5, 4);
 			s.cmd("spreadplayers " + p.getX() + " " + p.getZ() + " 0 " + (200 + s.level * 800) + " false @s");
 			s.sound("entity.enderman.teleport", 1, 1);
@@ -260,12 +260,12 @@ public final class Events {
 
 		// ---------- your stuff ----------
 		world("clothes", "Where Are My Clothes?", "Your armor fell off", 0).guests().start(s -> {
-			PlayerInventory inv = s.player().getInventory();
-			for (int i = 36; i < 40; i++) { s.player().dropItem(inv.getStack(i).copy(), true); inv.setStack(i, ItemStack.EMPTY); }
+			Inventory inv = s.player().getInventory();
+			for (int i = 36; i < 40; i++) { s.player().drop(inv.getItem(i).copy(), true); inv.setItem(i, ItemStack.EMPTY); }
 			s.sound("item.armor.equip_leather", 1, 0.6f);
 		});
 		world("mystery", "Mystery Item", "It could be anything!", 0).guests().start(s -> {
-			List<net.minecraft.util.Identifier> all = new ArrayList<>(net.minecraft.registry.Registries.ITEM.getIds());
+			List<net.minecraft.resources.Identifier> all = new ArrayList<>(net.minecraft.core.registries.BuiltInRegistries.ITEM.keySet());
 			s.cmd("give @s " + all.get(Srv.RANDOM.nextInt(all.size())));
 			s.sound("entity.experience_orb.pickup", 1, 1);
 		});
@@ -277,30 +277,30 @@ public final class Events {
 		TempBlocks box = new TempBlocks();
 		world("box", "I'm In A Box", "Break out or wait", 12).guests().start(s -> {
 			box.begin(s.world());
-			BlockPos c = s.player().getBlockPos();
-			BlockState wall = (s.level == 0 ? Blocks.GLASS : s.level == 1 ? Blocks.IRON_BLOCK : Blocks.OBSIDIAN).getDefaultState();
+			BlockPos c = s.player().blockPosition();
+			BlockState wall = (s.level == 0 ? Blocks.GLASS : s.level == 1 ? Blocks.IRON_BLOCK : Blocks.OBSIDIAN).defaultBlockState();
 			for (int x = -2; x <= 2; x++) for (int y = -1; y <= 3; y++) for (int z = -2; z <= 2; z++)
-				if ((Math.abs(x) == 2 || Math.abs(z) == 2 || y == -1 || y == 3) && s.world().getBlockState(c.add(x, y, z)).isAir()) box.put(c.add(x, y, z), wall);
+				if ((Math.abs(x) == 2 || Math.abs(z) == 2 || y == -1 || y == 3) && s.world().getBlockState(c.offset(x, y, z)).isAir()) box.put(c.offset(x, y, z), wall);
 			s.sound("block.glass.place", 1, 0.6f);
 		}).stop(s -> box.clear());
 		TempBlocks pit = new TempBlocks();
 		int[] rim = new int[1];
 		world("pit", "Mind The Gap", "The floor opened up", 12).guests().start(s -> {
 			pit.begin(s.world());
-			BlockPos c = s.player().getBlockPos();
+			BlockPos c = s.player().blockPosition();
 			rim[0] = c.getY();
 			int deep = 8 + s.level * 8;
 			for (int y = -1; y >= -deep; y--) for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++)
-				if (c.getY() + y > s.world().getBottomY() + 1) pit.put(c.add(x, y, z), Blocks.AIR.getDefaultState());
+				if (c.getY() + y > s.world().getMinY() + 1) pit.put(c.offset(x, y, z), Blocks.AIR.defaultBlockState());
 		}).stop(s -> {
-			ServerPlayerEntity p = s.player(); // lift them out first, or they would end up inside the ground
-			if (p != null && pit.holds(p.getBlockPos())) p.requestTeleport(p.getX(), rim[0], p.getZ());
+			ServerPlayer p = s.player(); // lift them out first, or they would end up inside the ground
+			if (p != null && pit.holds(p.blockPosition())) p.teleportTo(p.getX(), rim[0], p.getZ());
 			pit.clear();
 		});
-		trail("gold", "The Golden Touch", "Everything you step on turns to gold (not really)", s -> Blocks.GOLD_BLOCK.getDefaultState());
-		trail("hot_feet", "Hot Feet", "Don't stand still!", s -> Blocks.MAGMA_BLOCK.getDefaultState());
-		trail("sticky_feet", "Sticky Feet", "Honey everywhere", s -> Blocks.SOUL_SAND.getDefaultState());
-		trail("disco_floor", "Disco Floor", "Dance!", s -> List.of(Blocks.RED_CONCRETE, Blocks.YELLOW_CONCRETE, Blocks.LIME_CONCRETE, Blocks.BLUE_CONCRETE, Blocks.PINK_CONCRETE).get(Srv.RANDOM.nextInt(5)).getDefaultState());
+		trail("gold", "The Golden Touch", "Everything you step on turns to gold (not really)", s -> Blocks.GOLD_BLOCK.defaultBlockState());
+		trail("hot_feet", "Hot Feet", "Don't stand still!", s -> Blocks.MAGMA_BLOCK.defaultBlockState());
+		trail("sticky_feet", "Sticky Feet", "Honey everywhere", s -> Blocks.SOUL_SAND.defaultBlockState());
+		trail("disco_floor", "Disco Floor", "Dance!", s -> List.of(Blocks.RED_CONCRETE, Blocks.YELLOW_CONCRETE, Blocks.LIME_CONCRETE, Blocks.BLUE_CONCRETE, Blocks.PINK_CONCRETE).get(Srv.RANDOM.nextInt(5)).defaultBlockState());
 		world("morning", "Good Morning!", "Rise and shine", 0).overworld().guests().start(s -> s.cmd("time set day"));
 		world("storm", "Stormy Weather", "Get inside!", 0).overworld().guests().start(s -> s.cmd("weather thunder"));
 		world("slow_time", "Slow Motion", "Eeeeeveeeeryyyythiiiing iiiis slooooow", 10).start(s -> s.cmd("tick rate " + (10 - s.level * 3))).stop(s -> s.cmd("tick rate 20"));
@@ -367,10 +367,10 @@ public final class Events {
 	private static void trail(String id, String name, String blurb, java.util.function.Function<Srv, BlockState> what) {
 		TempBlocks blocks = new TempBlocks();
 		world(id, name, blurb, 20).guests().start(s -> blocks.begin(s.world())).tick((s, t) -> {
-			BlockPos under = s.player().getBlockPos().up(-1);
+			BlockPos under = s.player().blockPosition().above(-1);
 			for (int x = -s.level; x <= s.level; x++) for (int z = -s.level; z <= s.level; z++) {
-				BlockPos at = under.add(x, 0, z);
-				if (s.world().getBlockState(at).isSolidBlock(s.world(), at) && !blocks.holds(at)) blocks.put(at, what.apply(s));
+				BlockPos at = under.offset(x, 0, z);
+				if (s.world().getBlockState(at).isRedstoneConductor(s.world(), at) && !blocks.holds(at)) blocks.put(at, what.apply(s));
 			}
 		}).stop(s -> blocks.clear());
 	}

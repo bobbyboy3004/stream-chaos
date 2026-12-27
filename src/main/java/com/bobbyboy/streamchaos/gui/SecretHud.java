@@ -2,9 +2,8 @@ package com.bobbyboy.streamchaos.gui;
 
 import com.bobbyboy.streamchaos.Secrets;
 import java.util.Random;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.Font;
+import com.bobbyboy.streamchaos.compat.Draw;
 
 /** How secret events look: the order in huge red letters, and the red takeover with its pop-ups. All pictures here are original. */
 final class SecretHud {
@@ -38,7 +37,7 @@ final class SecretHud {
 	}
 
 	/** Under the boards: a steady red world with torn strips. Nothing here blinks: strong red flashes are the riskiest kind. */
-	static void under(DrawContext c, TextRenderer font, int w, int h, long time, float partial) {
+	static void under(Draw c, Font font, int w, int h, long time, float partial) {
 		if (!Secrets.red()) return;
 		int strength = Math.min(0x4C, Secrets.redTicks * 2);
 		c.fill(0, 0, w, h, 0xC00010 | strength << 24);
@@ -65,16 +64,16 @@ final class SecretHud {
 	}
 
 	/** Over everything else. */
-	static void over(DrawContext c, TextRenderer font, int w, int h, long time, float partial) {
+	static void over(Draw c, Font font, int w, int h, long time, float partial) {
 		if (Secrets.red()) {
 			popups(c, font, w, h, partial);
 			int done = Secrets.BLOCKS - Secrets.redLeft;
 			String title = "MINE 100 BLOCKS";
 			int bw = 184, x = w / 2 - bw / 2, y = 6;
 			Hud.frame(c, x, y, bw, 40, 0xFFE01028);
-			Hud.big(c, font, title, w / 2 - font.getWidth("MINE 100 BLOCKS") / 2, y + 9, 1, 0xFFFF8088, true);
+			Hud.big(c, font, title, w / 2 - font.width("MINE 100 BLOCKS") / 2, y + 9, 1, 0xFFFF8088, true);
 			String count = done + "/" + Secrets.BLOCKS;
-			c.drawText(font, count, w / 2 - font.getWidth(count) / 2, y + 19, 0xFFFFFFFF, true);
+			c.text(font, count, w / 2 - font.width(count) / 2, y + 19, 0xFFFFFFFF, true);
 			Hud.blocks(c, x + 12, y + 29, bw - 24, 4, done / (float) Secrets.BLOCKS, 0xFFFF3040);
 		}
 		Secrets.Secret s = Secrets.now;
@@ -82,25 +81,25 @@ final class SecretHud {
 		else if (Secrets.reliefTicks > 0) Hud.huge(c, font, Secrets.relief, Secrets.relief, w, h / 3, 4, 0xFFFFFFFF, 0, 0);
 	}
 
-	private static void order(DrawContext c, TextRenderer font, int w, int h, Secrets.Secret s, long time) {
+	private static void order(Draw c, Font font, int w, int h, Secrets.Secret s, long time) {
 		c.fill(0, 0, w, h, Math.min(0x60, Secrets.ticks * 8) << 24 | 0x300004);
 		Random shake = new Random(time / 2 * 37L);
-		int size = Math.max(2, Math.min(9, (w - 60) / font.getWidth(s.title))), tw = font.getWidth(s.title) * size;
+		int size = Math.max(2, Math.min(9, (w - 60) / font.width(s.title))), tw = font.width(s.title) * size;
 		int x = Math.max(12, Math.min(w - tw - 12, Math.round(w * Secrets.spotX) - tw / 2)) + shake.nextInt(5) - 2, y = Math.round(h * Secrets.spotY) + shake.nextInt(3) - 1;
 		String shown = Secrets.ticks < 8 ? Hud.broken(s.title, 3) : s.title;
 		Hud.big(c, font, shown, x - size / 2 - 1, y, size, 0xFF5A0010, false);
 		Hud.big(c, font, shown, x + size / 2 + 1, y, size, 0xFFFF8A94, false);
 		Hud.big(c, font, shown, x, y, size, 0xFFFF1028, false);
 		int cy = y + size * 8 + 6, center = x + tw / 2;
-		c.drawText(font, s.order, center - font.getWidth(s.order) / 2, cy, 0xFFFFFFFF, true);
+		c.text(font, s.order, center - font.width(s.order) / 2, cy, 0xFFFFFFFF, true);
 		Hud.blocks(c, center - 75, cy + 13, 150, 5, Secrets.progress, 0xFFFF8A94);
 		int left = s.grace + s.length - Secrets.ticks;
 		String secs = Secrets.ticks <= s.grace ? "Get ready..." : (left + 19) / 20 + "s";
-		c.drawText(font, secs, center - font.getWidth(secs) / 2, cy + 22, 0xFFFF8A94, true);
+		c.text(font, secs, center - font.width(secs) / 2, cy + 22, 0xFFFF8A94, true);
 	}
 
 	/** Red windows that pop open around the edges, so you can still see what you are mining. */
-	private static void popups(DrawContext c, TextRenderer font, int w, int h, float partial) {
+	private static void popups(Draw c, Font font, int w, int h, float partial) {
 		int slots = 6, life = 130;
 		for (int slot = 0; slot < slots; slot++) {
 			int t = Secrets.redTicks - 25 - slot * life / slots;
@@ -110,27 +109,27 @@ final class SecretHud {
 			int count = t / life * slots + slot; // every window is a different one
 			String[] picture = PICTURES[count % PICTURES.length], joke = JOKES[count * 5 % JOKES.length];
 			int px = 2 + r.nextInt(2), pw = picture[0].length() * px;
-			int ww = Math.max(pw, Math.max(font.getWidth(joke[0]), font.getWidth(joke[1]))) + 14, wh = picture.length * px + 40;
+			int ww = Math.max(pw, Math.max(font.width(joke[0]), font.width(joke[1]))) + 14, wh = picture.length * px + 40;
 			boolean left = slot % 2 == 0;
 			int room = Math.max(1, (int) (w * 0.34) - ww), x = left ? 4 + r.nextInt(room) : w - ww - 4 - r.nextInt(room);
 			int y = Math.max(48, Math.min(h - wh - 26, 48 + (slot / 2) * (h - 74) / 3 + r.nextInt(24) - 12));
 			float open = Math.min(1, age / 6), shut = Math.min(1, (life - age) / 5), scale = Math.max(0.05f, open * (2 - open) * shut);
-			c.getMatrices().pushMatrix();
-			c.getMatrices().translate(x + ww / 2f, y + wh / 2f);
-			c.getMatrices().scale(scale * 0.8f, scale * 0.8f);
-			c.getMatrices().translate(-ww / 2f, -wh / 2f);
+			c.pose().pushMatrix();
+			c.pose().translate(x + ww / 2f, y + wh / 2f);
+			c.pose().scale(scale * 0.8f, scale * 0.8f);
+			c.pose().translate(-ww / 2f, -wh / 2f);
 			Hud.bevel(c, 0, 0, ww, wh, 0xFF7A0A18);
 			c.fill(2, 2, ww - 2, 12, 0xFF2A0006);
-			c.drawText(font, "meme.exe", 5, 3, 0xFFFF8A94, false);
-			c.drawText(font, "x", ww - 10, 3, 0xFFFFFFFF, false);
-			c.drawText(font, joke[0], ww / 2 - font.getWidth(joke[0]) / 2, 15, 0xFFFFFFFF, true);
+			c.text(font, "meme.exe", 5, 3, 0xFFFF8A94, false);
+			c.text(font, "x", ww - 10, 3, 0xFFFFFFFF, false);
+			c.text(font, joke[0], ww / 2 - font.width(joke[0]) / 2, 15, 0xFFFFFFFF, true);
 			int ox = ww / 2 - pw / 2, oy = 26 + (int) (Math.sin(age * 0.25) * 1.5);
 			for (int row = 0; row < picture.length; row++) for (int i = 0; i < picture[row].length(); i++) {
 				char p = picture[row].charAt(i);
 				if (p != '.') c.fill(ox + i * px, oy + row * px, ox + i * px + px, oy + row * px + px, shade(p));
 			}
-			c.drawText(font, joke[1], ww / 2 - font.getWidth(joke[1]) / 2, wh - 12, 0xFFFFFFFF, true);
-			c.getMatrices().popMatrix();
+			c.text(font, joke[1], ww / 2 - font.width(joke[1]) / 2, wh - 12, 0xFFFFFFFF, true);
+			c.pose().popMatrix();
 		}
 	}
 }

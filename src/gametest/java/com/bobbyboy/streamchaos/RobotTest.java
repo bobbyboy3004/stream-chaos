@@ -11,13 +11,13 @@ import com.bobbyboy.streamchaos.gui.StreamScreen;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.minecraft.block.Blocks;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.registry.Registries;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.block.Blocks;
 
 /** Opens the real game and tries everything. */
 public class RobotTest implements FabricClientGameTest {
@@ -28,7 +28,7 @@ public class RobotTest implements FabricClientGameTest {
 		if (!ok) bad++;
 	}
 
-	private static ServerPlayerEntity player(net.minecraft.server.MinecraftServer s) { return (ServerPlayerEntity) s.getPlayerManager().getPlayerList().get(0); }
+	private static ServerPlayer player(net.minecraft.server.MinecraftServer s) { return (ServerPlayer) s.getPlayerList().getPlayers().get(0); }
 	private static void go(ClientGameTestContext c, String id) { c.runOnClient(m -> StreamChaos.ENGINE.trigger(m, Events.byId(id))); }
 	private static void stop(ClientGameTestContext c) { c.runOnClient(m -> StreamChaos.ENGINE.stopEverything(m)); c.waitTicks(3); }
 	/** Clears the arena between tests and keeps the robot alive. */
@@ -37,14 +37,14 @@ public class RobotTest implements FabricClientGameTest {
 		c.waitTicks(2);
 	}
 	private static int items(TestSingleplayerContext w) {
-		return w.getServer().computeOnServer(s -> { int n = 0; var inv = player(s).getInventory(); for (int i = 0; i < inv.size(); i++) n += inv.getStack(i).getCount(); return n; });
+		return w.getServer().computeOnServer(s -> { int n = 0; var inv = player(s).getInventory(); for (int i = 0; i < inv.getContainerSize(); i++) n += inv.getItem(i).getCount(); return n; });
 	}
 	private static int water(TestSingleplayerContext w) {
 		return w.getServer().computeOnServer(s -> {
-			BlockPos p = player(s).getBlockPos();
+			BlockPos p = player(s).blockPosition();
 			int n = 0;
 			for (int x = -45; x <= 45; x++) for (int z = -45; z <= 45; z++) for (int y = -5; y <= 10; y++)
-				if (player(s).getEntityWorld().getBlockState(p.up(y).add(x, 0, z)).isOf(Blocks.WATER)) n++;
+				if (player(s).level().getBlockState(p.above(y).offset(x, 0, z)).is(Blocks.WATER)) n++;
 			return n;
 		});
 	}
@@ -52,15 +52,15 @@ public class RobotTest implements FabricClientGameTest {
 	private static int count(TestSingleplayerContext w, String type) {
 		return w.getServer().computeOnServer(s -> {
 			int n = 0;
-			for (Entity e : ((ServerWorld) player(s).getEntityWorld()).iterateEntities()) if (Registries.ENTITY_TYPE.getId(e.getType()).getPath().equals(type)) n++;
+			for (Entity e : ((ServerLevel) player(s).level()).getAllEntities()) if (BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath().equals(type)) n++;
 			return n;
 		});
 	}
 	private static int ground(TestSingleplayerContext w) {
 		return w.getServer().computeOnServer(s -> {
-			var world = player(s).getEntityWorld();
-			int n = 0, cx = player(s).getBlockPos().getX() & ~15, cz = player(s).getBlockPos().getZ() & ~15;
-			for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) for (int y = world.getBottomY(); y < world.getBottomY() + 30; y++)
+			var world = player(s).level();
+			int n = 0, cx = player(s).blockPosition().getX() & ~15, cz = player(s).blockPosition().getZ() & ~15;
+			for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) for (int y = world.getMinY(); y < world.getMinY() + 30; y++)
 				if (!world.getBlockState(new BlockPos(cx + x, y, cz + z)).isAir()) n++;
 			return n;
 		});
@@ -84,7 +84,7 @@ public class RobotTest implements FabricClientGameTest {
 		c.waitTicks(2);
 		c.takeScreenshot("alerts-menu");
 		c.runOnClient(m -> StreamChaos.CONFIG.platforms.clear());
-		c.setScreen(() -> new net.minecraft.client.gui.screen.TitleScreen());
+		c.setScreen(() -> new net.minecraft.client.gui.screens.TitleScreen());
 
 		try (TestSingleplayerContext w = c.worldBuilder().create()) {
 			w.getClientWorld().waitForChunksRender();
@@ -151,33 +151,33 @@ public class RobotTest implements FabricClientGameTest {
 			check(c.computeOnClient(m -> Secrets.now == null && !Secrets.red()), "standing still survives STOP");
 			c.runOnClient(m -> Secrets.begin(m, Secrets.Secret.STOP));
 			c.waitTicks(40);
-			c.getInput().holdKeyFor(o -> o.forwardKey, 5);
+			c.getInput().holdKeyFor(o -> o.keyUp, 5);
 			c.waitTicks(5);
 			check(c.computeOnClient(m -> Secrets.red()), "moving during STOP turns everything red");
 			c.waitTicks(150);
 			c.takeScreenshot("red-takeover");
-			c.runOnClient(m -> m.interactionManager.breakBlock(m.player.getBlockPos().add(1, -1, 0)));
+			c.runOnClient(m -> m.gameMode.destroyBlock(m.player.blockPosition().offset(1, -1, 0)));
 			c.waitTicks(3);
 			check(c.computeOnClient(m -> Secrets.redLeft) == 99, "mining a block counts: " + c.computeOnClient(m -> Secrets.redLeft) + " left");
 			c.runOnClient(m -> { for (int i = 0; i < 99; i++) Secrets.mined(m); });
 			check(c.computeOnClient(m -> !Secrets.red()), "100 blocks end it");
 			c.waitTicks(20);
 			c.runOnClient(m -> Secrets.begin(m, Secrets.Secret.JUMP));
-			c.getInput().holdKeyFor(o -> o.jumpKey, 160);
+			c.getInput().holdKeyFor(o -> o.keyJump, 160);
 			check(c.computeOnClient(m -> Secrets.now == null && !Secrets.red()), "10 jumps survive JUMP");
 			c.runOnClient(m -> Secrets.begin(m, Secrets.Secret.KEEP_MOVING));
-			c.getInput().holdKeyFor(o -> o.leftKey, 210);
+			c.getInput().holdKeyFor(o -> o.keyLeft, 210);
 			check(c.computeOnClient(m -> Secrets.now == null && !Secrets.red()), "walking survives KEEP MOVING");
 			c.runOnClient(m -> Secrets.begin(m, Secrets.Secret.HIDE));
-			c.getInput().holdKeyFor(o -> o.sneakKey, 160);
+			c.getInput().holdKeyFor(o -> o.keyShift, 160);
 			check(c.computeOnClient(m -> Secrets.now == null && !Secrets.red()), "sneaking survives HIDE");
 			c.runOnClient(m -> { Secrets.begin(m, Secrets.Secret.SPIN); });
-			for (int i = 0; i < 40; i++) { c.runOnClient(m -> m.player.changeLookDirection(300, 0)); c.waitTicks(1); }
+			for (int i = 0; i < 40; i++) { c.runOnClient(m -> m.player.turn(300, 0)); c.waitTicks(1); }
 			check(c.computeOnClient(m -> Secrets.now == null && !Secrets.red()), "spinning survives SPIN");
-			c.runOnClient(m -> { Secrets.begin(m, Secrets.Secret.LOOK_UP); m.player.changeLookDirection(0, -900); });
+			c.runOnClient(m -> { Secrets.begin(m, Secrets.Secret.LOOK_UP); m.player.turn(0, -900); });
 			c.waitTicks(25);
 			check(c.computeOnClient(m -> Secrets.now == null && !Secrets.red()), "looking up survives LOOK UP");
-			c.runOnClient(m -> m.player.changeLookDirection(0, 500));
+			c.runOnClient(m -> m.player.turn(0, 500));
 			for (Secrets.Secret secret : new Secrets.Secret[] {Secrets.Secret.LOOK_UP, Secrets.Secret.JUMP, Secrets.Secret.RUN, Secrets.Secret.HIDE, Secrets.Secret.SPIN, Secrets.Secret.DIG, Secrets.Secret.KEEP_MOVING}) {
 				c.runOnClient(m -> Secrets.begin(m, secret));
 				c.waitTicks(secret.grace + secret.length + 5);
@@ -214,10 +214,10 @@ public class RobotTest implements FabricClientGameTest {
 			go(c, "take_control");
 			c.waitTicks(TakeControl.INTRO + 5);
 			c.runOnClient(m -> { TakeControl.stop(); TakeControl.start(); TakeControl.ticks = TakeControl.INTRO; });
-			double[] before = c.computeOnClient(m -> new double[] {m.player.getX(), m.player.getZ(), m.player.getYaw()});
+			double[] before = c.computeOnClient(m -> new double[] {m.player.getX(), m.player.getZ(), m.player.getYRot()});
 			for (int i = 0; i < 3; i++) { c.runOnClient(m -> { TakeControl.command("walk forwards"); TakeControl.command("look right"); }); c.waitTicks(10); }
 			c.takeScreenshot("take-control");
-			double[] after = c.computeOnClient(m -> new double[] {m.player.getX(), m.player.getZ(), m.player.getYaw()});
+			double[] after = c.computeOnClient(m -> new double[] {m.player.getX(), m.player.getZ(), m.player.getYRot()});
 			check(Math.hypot(after[0] - before[0], after[1] - before[1]) > 1, "chat can walk: moved " + Math.hypot(after[0] - before[0], after[1] - before[1]));
 			check(Math.abs(after[2] - before[2]) > 10, "chat can look: turned " + (after[2] - before[2]));
 			stop(c);
@@ -235,7 +235,7 @@ public class RobotTest implements FabricClientGameTest {
 			// Tsunami arrives and cleans up after itself
 			w.getServer().runCommand("execute at @a run setblock ~8 ~-1 ~8 water"); // a natural pond that has to survive
 			c.waitTicks(5);
-			BlockPos pond = w.getServer().computeOnServer(s -> player(s).getBlockPos().add(8, -1, 8));
+			BlockPos pond = w.getServer().computeOnServer(s -> player(s).blockPosition().offset(8, -1, 8));
 			for (int time : new int[] {70, 200, 420, 420, 590}) {
 				go(c, "water_flow");
 				c.waitTicks(time);
@@ -246,8 +246,8 @@ public class RobotTest implements FabricClientGameTest {
 				int near = water(w);
 				check(near <= 1, "no tsunami water left around the player: " + near);
 								check(wet > 100, "tsunami has water after " + time + " ticks: " + wet);
-				boolean kept = w.getServer().computeOnServer(s -> player(s).getEntityWorld().getBlockState(pond).isOf(Blocks.WATER));
-				double pushed = w.getServer().computeOnServer(s -> Math.sqrt(player(s).squaredDistanceTo(pond.getX(), pond.getY(), pond.getZ())));
+				boolean kept = w.getServer().computeOnServer(s -> player(s).level().getBlockState(pond).is(Blocks.WATER));
+				double pushed = w.getServer().computeOnServer(s -> Math.sqrt(player(s).distanceToSqr(pond.getX(), pond.getY(), pond.getZ())));
 				check(kept, "the pond is still there (player is " + Math.round(pushed) + " blocks away)");
 				w.getServer().runCommand("execute at @a run tp @a " + (pond.getX() - 8) + " " + (pond.getY() + 1) + " " + (pond.getZ() - 8));
 				c.waitTicks(20);
@@ -267,12 +267,12 @@ public class RobotTest implements FabricClientGameTest {
 				if (e.id.equals("leave_me")) check(count(w, "wandering_trader") == 1, "dirt salesman came");
 				if (e.id.equals("golem")) check(count(w, "iron_golem") == 1, "golem came");
 				if (e.id.equals("cats")) check(count(w, "cat") >= 8, "cats came");
-				if (e.id.equals("low_gravity")) check(w.getServer().computeOnServer(s -> player(s).getAttributeValue(EntityAttributes.GRAVITY)) < 0.03, "gravity is low");
-				if (e.id.equals("legs")) check(w.getServer().computeOnServer(s -> player(s).getAttributeValue(EntityAttributes.MOVEMENT_SPEED)) < 0.05, "legs are slow");
-				if (e.id.equals("tiny")) check(w.getServer().computeOnServer(s -> player(s).getHeight()) < 1, "you are tiny");
+				if (e.id.equals("low_gravity")) check(w.getServer().computeOnServer(s -> player(s).getAttributeValue(Attributes.GRAVITY)) < 0.03, "gravity is low");
+				if (e.id.equals("legs")) check(w.getServer().computeOnServer(s -> player(s).getAttributeValue(Attributes.MOVEMENT_SPEED)) < 0.05, "legs are slow");
+				if (e.id.equals("tiny")) check(w.getServer().computeOnServer(s -> player(s).getBbHeight()) < 1, "you are tiny");
 				stop(c);
 				if (e.id.equals("leave_me")) check(count(w, "wandering_trader") == 0, "dirt salesman leaves");
-				if (e.id.equals("low_gravity")) check(w.getServer().computeOnServer(s -> player(s).getAttributeValue(EntityAttributes.GRAVITY)) > 0.07, "gravity comes back");
+				if (e.id.equals("low_gravity")) check(w.getServer().computeOnServer(s -> player(s).getAttributeValue(Attributes.GRAVITY)) > 0.07, "gravity comes back");
 				reset(w, c);
 			}
 			// Everything again on the hardest level
@@ -287,10 +287,10 @@ public class RobotTest implements FabricClientGameTest {
 				reset(w, c);
 			}
 			check(w.getServer().computeOnServer(s -> player(s).getMaxHealth()) == 20, "hearts are back to normal");
-			check(w.getServer().computeOnServer(s -> s.getTickManager().getTickRate()) == 20, "time is back to normal");
+			check(w.getServer().computeOnServer(s -> s.tickRateManager().tickrate()) == 20, "time is back to normal");
 			for (String command : Srv.USED) {
 				String wrong = w.getServer().computeOnServer(s -> {
-					var parsed = s.getCommandManager().getDispatcher().parse("execute as @p at @s run " + command, s.getCommandSource());
+					var parsed = s.getCommands().getDispatcher().parse("execute as @p at @s run " + command, s.createCommandSourceStack());
 					return parsed.getReader().canRead() ? parsed.getExceptions().values().toString() : "";
 				});
 				if (!wrong.isEmpty()) check(false, "typo in " + command + " " + wrong);

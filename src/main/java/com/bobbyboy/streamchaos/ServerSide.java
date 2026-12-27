@@ -5,12 +5,11 @@ import java.util.*;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
 
 /** Runs world events inside the streamer's own singleplayer world. Everything here is on the server thread. */
 final class ServerSide {
@@ -35,13 +34,13 @@ final class ServerSide {
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> stopAll());
 		ServerTickEvents.END_SERVER_TICK.register(ServerSide::tick);
 		UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
-			if (!Events.slippery || !(player instanceof ServerPlayerEntity p) || !p.getUuid().equals(streamer) || p.isSpectator()) return ActionResult.PASS;
-			ItemStack held = p.getStackInHand(hand);
-			if (!(held.getItem() instanceof BlockItem)) return ActionResult.PASS;
-			boolean opensMenu = world.getBlockState(hit.getBlockPos()).createScreenHandlerFactory(world, hit.getBlockPos()) != null;
-			if (opensMenu && !p.isSneaking()) return ActionResult.PASS; // chests and furnaces still open
-			p.dropItem(held.split(1), true);
-			return ActionResult.FAIL;
+			if (!Events.slippery || !(player instanceof ServerPlayer p) || !p.getUUID().equals(streamer) || p.isSpectator()) return InteractionResult.PASS;
+			ItemStack held = p.getItemInHand(hand);
+			if (!(held.getItem() instanceof BlockItem)) return InteractionResult.PASS;
+			boolean opensMenu = world.getBlockState(hit.getBlockPos()).getMenuProvider(world, hit.getBlockPos()) != null;
+			if (opensMenu && !p.isShiftKeyDown()) return InteractionResult.PASS; // chests and furnaces still open
+			p.drop(held.split(1), true);
+			return InteractionResult.FAIL;
 		});
 	}
 
@@ -78,10 +77,10 @@ final class ServerSide {
 		}
 		running = RUNNING.size();
 		timers = RUNNING.stream().map(r -> new Engine.Timer(r.event, r.length - r.t, r.length)).toList();
-		if (server.getTicks() % 20 == 0)
-			for (Object o : server.getPlayerManager().getPlayerList()) {
-				ServerPlayerEntity p = (ServerPlayerEntity) o;
-				if (CLEANED.add(p.getUuid()) && RUNNING.isEmpty()) Events.cleanUp(new Srv(server, p.getUuid()));
+		if (server.getTickCount() % 20 == 0)
+			for (Object o : server.getPlayerList().getPlayers()) {
+				ServerPlayer p = (ServerPlayer) o;
+				if (CLEANED.add(p.getUUID()) && RUNNING.isEmpty()) Events.cleanUp(new Srv(server, p.getUUID()));
 				InventoryVault.check(server, p);
 			}
 	}

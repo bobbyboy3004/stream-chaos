@@ -3,8 +3,8 @@ package com.bobbyboy.streamchaos;
 import com.bobbyboy.streamchaos.chat.Alert;
 import java.util.*;
 import java.util.concurrent.ConcurrentLinkedQueue;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 
 /** Decides which donation and follow cards are on screen, and for how long. */
 public final class Alerts {
@@ -70,7 +70,7 @@ public final class Alerts {
 	/** Called by the chat readers. */
 	public static synchronized void report(Alert a, String via) { if (!duplicate(a, via, System.currentTimeMillis())) add(a); }
 
-	public static void tick(MinecraftClient client, ChaosConfig config) {
+	public static void tick(Minecraft client, ChaosConfig config) {
 		for (Alert a; (a = INBOX.poll()) != null;) {
 			if (a.kind() == Alert.Kind.DONATION) StreamChaos.ENGINE.donated(a);
 			if (a.kind() == Alert.Kind.DONATION ? config.donations : config.follows) (a.kind() == Alert.Kind.DONATION ? DONATIONS : FOLLOWS).addLast(a);
@@ -90,9 +90,9 @@ public final class Alerts {
 		}
 		float size = config.cardSize / 100f;
 		if (!DONATIONS.isEmpty() && SHOWN.size() < config.maxCards && SHOWN.stream().noneMatch(c -> c.middle > 0)) {
-			Card next = card(client.textRenderer, DONATIONS.peekFirst(), seconds(DONATIONS.peekFirst().usd()) * 20);
+			Card next = card(client.font, DONATIONS.peekFirst(), seconds(DONATIONS.peekFirst().usd()) * 20);
 			// Leaves room for a follow card and your hotbar
-			if (used == 0 || (used + next.height()) * size < client.getWindow().getScaledHeight() - 70) {
+			if (used == 0 || (used + next.height()) * size < client.getWindow().getGuiScaledHeight() - 70) {
 				DONATIONS.removeFirst();
 				int at = 0;
 				while (at < SHOWN.size() && SHOWN.get(at).alert.kind() == Alert.Kind.DONATION) at++;
@@ -106,33 +106,33 @@ public final class Alerts {
 		}
 		while (FOLLOWS.size() > 30) FOLLOWS.removeFirst();
 		if (!FOLLOWS.isEmpty() && !following && SHOWN.size() < config.maxCards) { // a crowd of new followers goes by faster
-			SHOWN.add(card(client.textRenderer, FOLLOWS.removeFirst(), (FOLLOWS.size() > 3 ? 3 : FOLLOW_SECONDS) * 20));
+			SHOWN.add(card(client.font, FOLLOWS.removeFirst(), (FOLLOWS.size() > 3 ? 3 : FOLLOW_SECONDS) * 20));
 			Engine.sound(client, "entity.experience_orb.pickup", 1);
 		}
 	}
 
-	private static Card card(TextRenderer font, Alert a, int ticks) { return new Card(a, ticks, wrap(font, a.message(), WIDTH - 24, 5)); }
+	private static Card card(Font font, Alert a, int ticks) { return new Card(a, ticks, wrap(font, a.message(), WIDTH - 24, 5)); }
 
-	static List<String> wrap(TextRenderer font, String text, int width, int most) {
+	static List<String> wrap(Font font, String text, int width, int most) {
 		List<String> lines = new ArrayList<>();
 		String line = "";
 		for (String word : text.split(" ")) {
 			if (word.isEmpty()) continue;
-			while (font.getWidth(word) > width) { // one giant word, like AAAAAAAA
+			while (font.width(word) > width) { // one giant word, like AAAAAAAA
 				if (!line.isEmpty()) { lines.add(line); line = ""; }
-				String part = font.trimToWidth(word, width);
+				String part = font.plainSubstrByWidth(word, width);
 				if (part.isEmpty()) break;
 				lines.add(part);
 				word = word.substring(part.length());
 			}
 			String longer = line.isEmpty() ? word : line + " " + word;
-			if (font.getWidth(longer) <= width) line = longer;
+			if (font.width(longer) <= width) line = longer;
 			else { lines.add(line); line = word; }
 		}
 		if (!line.isEmpty()) lines.add(line);
 		if (lines.size() > most) {
 			lines = new ArrayList<>(lines.subList(0, most));
-			lines.set(most - 1, font.trimToWidth(lines.get(most - 1), width - 8) + "...");
+			lines.set(most - 1, font.plainSubstrByWidth(lines.get(most - 1), width - 8) + "...");
 		}
 		return lines;
 	}

@@ -1,9 +1,9 @@
 package com.bobbyboy.streamchaos;
 
 import java.util.Random;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.util.PlayerInput;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.player.Input;
 
 /** Ten secret events nobody votes for. Each one gives an order. Disobey, and everything turns red until you mine 100 blocks. */
 public final class Secrets {
@@ -73,8 +73,8 @@ public final class Secrets {
 	}
 
 	/** Every minute there is a chance for STOP, and the same chance for one of the other nine. */
-	public static void tick(MinecraftClient client, boolean streaming, boolean calm) {
-		ClientPlayerEntity player = client.player;
+	public static void tick(Minecraft client, boolean streaming, boolean calm) {
+		LocalPlayer player = client.player;
 		if (!resumed) {
 			resumed = true;
 			redLeft = Math.max(0, Math.min(BLOCKS, StreamChaos.CONFIG.redLeft));
@@ -94,7 +94,7 @@ public final class Secrets {
 			else if (RANDOM.nextInt(100) < chance) waiting = other();
 		}
 		// Only when it's fair: standing on the ground, no menu open, and no other event messing with you
-		if (waiting != null && calm && player.isAlive() && player.isOnGround() && !player.hasVehicle() && !player.isTouchingWater() && client.currentScreen == null) begin(client, waiting);
+		if (waiting != null && calm && player.isAlive() && player.onGround() && !player.isPassenger() && !player.isInWater() && client.screen == null) begin(client, waiting);
 	}
 
 	private static Secret other() {
@@ -103,12 +103,12 @@ public final class Secrets {
 		return s;
 	}
 
-	public static void tryOne(MinecraftClient client) {
+	public static void tryOne(Minecraft client) {
 		if (client.player != null && !red()) begin(client, RANDOM.nextInt(4) == 0 ? Secret.STOP : other());
 	}
 
-	public static void begin(MinecraftClient client, Secret s) {
-		ClientPlayerEntity p = client.player;
+	public static void begin(Minecraft client, Secret s) {
+		LocalPlayer p = client.player;
 		now = last = s;
 		waiting = null;
 		ticks = still = 0;
@@ -121,29 +121,29 @@ public final class Secrets {
 		Engine.sound(client, "entity.enderman.stare", 0.6f);
 	}
 
-	private static void remember(ClientPlayerEntity p) {
+	private static void remember(LocalPlayer p) {
 		lastX = p.getX();
 		lastZ = p.getZ();
-		lastYaw = p.getYaw();
-		lastPitch = p.getPitch();
-		wasOnGround = p.isOnGround();
+		lastYaw = p.getYRot();
+		lastPitch = p.getXRot();
+		wasOnGround = p.onGround();
 	}
 
-	private static void play(MinecraftClient client, ClientPlayerEntity p) {
+	private static void play(Minecraft client, LocalPlayer p) {
 		if (!p.isAlive()) { now = null; return; } // you had enough trouble
 		ticks++;
-		double walked = Math.hypot(p.getX() - lastX, p.getZ() - lastZ), turned = Math.abs(p.getYaw() - lastYaw), tilted = Math.abs(p.getPitch() - lastPitch);
-		PlayerInput keys = p.input.playerInput;
+		double walked = Math.hypot(p.getX() - lastX, p.getZ() - lastZ), turned = Math.abs(p.getYRot() - lastYaw), tilted = Math.abs(p.getXRot() - lastPitch);
+		Input keys = p.input.keyPresses;
 		boolean pressing = keys.forward() || keys.backward() || keys.left() || keys.right() || keys.jump();
 		boolean ready = ticks > now.grace, over = ticks >= now.grace + now.length, failed = false, won = false;
 		switch (now) {
 			case STOP -> failed = ready && pressing;
-			case LOOK_UP -> { amount = p.getPitch() < -60 ? amount + 1 : 0; won = goal(15); }
-			case JUMP -> { if (wasOnGround && !p.isOnGround() && p.getVelocity().y > 0) amount++; won = goal(10); }
+			case LOOK_UP -> { amount = p.getXRot() < -60 ? amount + 1 : 0; won = goal(15); }
+			case JUMP -> { if (wasOnGround && !p.onGround() && p.getDeltaMovement().y > 0) amount++; won = goal(10); }
 			case RUN -> { if (walked < 3) amount += walked; won = goal(32); }
-			case HIDE -> failed = ready && !p.isSneaking();
+			case HIDE -> failed = ready && !p.isShiftKeyDown();
 			case DONT_LOOK_AWAY -> { if (ready) amount += turned + tilted; failed = amount > 15; }
-			case LET_GO -> { amount = p.getMainHandStack().isEmpty() ? amount + 1 : 0; won = goal(10); }
+			case LET_GO -> { amount = p.getMainHandItem().isEmpty() ? amount + 1 : 0; won = goal(10); }
 			case SPIN -> { amount += turned; won = goal(1440); }
 			case DIG -> won = goal(5); // counted in mined()
 			case KEEP_MOVING -> { still = walked < 0.04 ? still + 1 : 0; failed = ready && still > 10; }
@@ -166,7 +166,7 @@ public final class Secrets {
 		return amount >= wanted;
 	}
 
-	public static void takeOver(MinecraftClient client) {
+	public static void takeOver(Minecraft client) {
 		now = null;
 		redLeft = BLOCKS;
 		redTicks = 0;
@@ -176,7 +176,7 @@ public final class Secrets {
 	}
 
 	/** Called for every block the player breaks. */
-	public static void mined(MinecraftClient client) {
+	public static void mined(Minecraft client) {
 		if (now == Secret.DIG) amount++;
 		if (!red()) return;
 		redLeft--;

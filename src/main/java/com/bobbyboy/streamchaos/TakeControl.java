@@ -2,7 +2,7 @@ package com.bobbyboy.streamchaos;
 
 import java.util.*;
 import java.util.regex.Pattern;
-import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.player.LocalPlayer;
 
 /** The big one: chat plays the game. Chat only ever gets WASD, Space and looking around. */
 public final class TakeControl {
@@ -123,11 +123,11 @@ public final class TakeControl {
 	}
 
 	/** Runs every frame so the camera glides instead of jerking. */
-	public static void frame(ClientPlayerEntity player, boolean paused) {
+	public static void frame(LocalPlayer player, boolean paused) {
 		long now = System.nanoTime();
 		double seconds = lastFrame == 0 ? 0 : Math.min(0.1, (now - lastFrame) / 1e9);
 		lastFrame = now;
-		if (ClientFx.spin && !paused && player != null) player.changeLookDirection(70 * (1 + ClientFx.level) * seconds / 0.15, 0);
+		if (ClientFx.spin && !paused && player != null) player.turn(70 * (1 + ClientFx.level) * seconds / 0.15, 0);
 		if (!inCharge() || paused || player == null || (turn == 0 && tilt == 0)) return;
 		double most = DEGREES_PER_SECOND * seconds;
 		double x = Math.max(-most, Math.min(most, turn)), y = Math.max(-most, Math.min(most, tilt));
@@ -135,7 +135,7 @@ public final class TakeControl {
 		tilt -= y;
 		chatIsLooking = true;
 		try {
-			player.changeLookDirection(x / 0.15, y / 0.15); // the game multiplies this by 0.15
+			player.turn(x / 0.15, y / 0.15); // the game multiplies this by 0.15
 		} finally {
 			chatIsLooking = false;
 		}
