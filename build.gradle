@@ -53,4 +53,5 @@ tasks.withType(JavaCompile).configureEach {
 // The test tool's packet tracker sometimes freezes, and its own error message says to turn it off
 loom.runs.configureEach {
 	property 'fabric.client.gametest.disableNetworkSynchronizer', 'true'
+	property 'renderpearl.vulkan.allowcpudevice', 'true' // the test computer has no graphics card
 }
