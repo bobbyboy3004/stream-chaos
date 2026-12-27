@@ -56,6 +56,24 @@ public class RobotTest implements FabricClientGameTest {
 			return n;
 		});
 	}
+	/** Checks a command's spelling without running it. The names are looked up while running because Minecraft 26.4 moved them. */
+	private static com.mojang.brigadier.ParseResults<?> parse(net.minecraft.server.MinecraftServer s, String command) {
+		var source = s.createCommandSourceStack();
+		Object commands = s.getCommands();
+		try {
+			com.mojang.brigadier.CommandDispatcher<Object> old;
+			try { old = dispatcher(commands.getClass().getMethod("getDispatcher").invoke(commands)); }
+			catch (NoSuchMethodException e) { old = null; }
+			if (old != null) return old.parse(command, source);
+			Object box = commands.getClass().getMethod("parseBox").invoke(commands);
+			Class<?> context = Class.forName("net.minecraft.commands.ParseContext");
+			var method = Class.forName("net.minecraft.commands.CommandBox").getDeclaredMethod("parseWithContext", String.class, context);
+			method.setAccessible(true);
+			return (com.mojang.brigadier.ParseResults<?>) method.invoke(box, command, context.getMethod("of", source.getClass()).invoke(null, source));
+		} catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
+	}
+	@SuppressWarnings("unchecked") private static com.mojang.brigadier.CommandDispatcher<Object> dispatcher(Object o) { return (com.mojang.brigadier.CommandDispatcher<Object>) o; }
+
 	private static int ground(TestSingleplayerContext w) {
 		return w.getServer().computeOnServer(s -> {
 			var world = player(s).level();
@@ -291,7 +309,7 @@ public class RobotTest implements FabricClientGameTest {
 			check(w.getServer().computeOnServer(s -> s.tickRateManager().tickrate()) == 20, "time is back to normal");
 			for (String command : Srv.USED) {
 				String wrong = w.getServer().computeOnServer(s -> {
-					var parsed = s.getCommands().getDispatcher().parse("execute as @p at @s run " + command, s.createCommandSourceStack());
+					var parsed = parse(s, "execute as @p at @s run " + command);
 					return parsed.getReader().canRead() ? parsed.getExceptions().values().toString() : "";
 				});
 				if (!wrong.isEmpty()) check(false, "typo in " + command + " " + wrong);

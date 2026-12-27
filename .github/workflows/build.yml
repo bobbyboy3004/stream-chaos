@@ -19,10 +19,6 @@ jobs:
         with:
           name: stream-chaos-for-minecraft-${{ matrix.mc }}
           path: build/${{ matrix.mc }}/libs/
-      - if: matrix.mc == '26.4.1'
-        run: |
-          jar=$(find ~/.gradle/caches/fabric-loom .gradle/loom-cache -name 'minecraft*merged*.jar' | grep -vi sources | xargs ls -S | head -1)
-          for c in Commands CommandBox ParseContext CommandSourceStack; do javap -private -cp "$jar" "net.minecraft.commands.$c" | sed 's/net\.minecraft\.//g; s/^ */@ /'; done
       - name: try every event in the real game
         shell: bash
         run: |
