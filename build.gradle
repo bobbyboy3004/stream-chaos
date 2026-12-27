@@ -39,6 +39,7 @@ dependencies {
 }
 
 processResources {
+	from 'LICENSE'
 	def values = [version: project.version, minecraft: info.minecraft_range, java: info.java]
 	inputs.properties values
 	filesMatching("fabric.mod.json") { expand values }

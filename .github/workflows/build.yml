@@ -45,3 +45,27 @@ jobs:
             build/**/run/**/screenshots/
             build/**/run/**/logs/
             run/**/screenshots/
+
+  # When every version passes and this version number isn't out yet, put the jars on the Releases page
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: stream-chaos-for-minecraft-*
+          path: jars
+          merge-multiple: true
+      - run: |
+          version=$(sed -n 's/^version=//p' gradle.properties)
+          gh release view "v$version" > /dev/null 2>&1 && exit 0
+          mkdir out
+          for jar in jars/stream-chaos-mc*-"$version".jar; do cp "$jar" "out/$(basename "$jar" "-$version.jar").jar"; done
+          ls -l out; test "$(ls out | wc -l)" = 5
+          gh release create "v$version" out/*.jar LICENSE --target "$GITHUB_SHA" --title "Stream Chaos $version" --notes-file docs/release-notes.md

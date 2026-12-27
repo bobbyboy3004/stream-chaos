@@ -4,6 +4,17 @@ This is a Minecraft mod for streamers. It lets your chat cause events. And chaos
 
 A Fabric mod for Minecraft 26.4.1, 26.3, 26.2, 26.1.2 and 1.21.11. Your live chat votes on what happens to you.
 
+## Download
+| Minecraft | Stream Chaos | You also need |
+|---|---|---|
+| 26.4.1 | [Download](https://github.com/bobbyboy3004/stream-chaos/releases/latest/download/stream-chaos-mc26.4.1.jar) | [Fabric API](https://modrinth.com/mod/fabric-api/versions?g=26.4.1) |
+| 26.3 | [Download](https://github.com/bobbyboy3004/stream-chaos/releases/latest/download/stream-chaos-mc26.3.jar) | [Fabric API](https://modrinth.com/mod/fabric-api/versions?g=26.3) |
+| 26.2 | [Download](https://github.com/bobbyboy3004/stream-chaos/releases/latest/download/stream-chaos-mc26.2.jar) | [Fabric API](https://modrinth.com/mod/fabric-api/versions?g=26.2) |
+| 26.1.2 | [Download](https://github.com/bobbyboy3004/stream-chaos/releases/latest/download/stream-chaos-mc26.1.2.jar) | [Fabric API](https://modrinth.com/mod/fabric-api/versions?g=26.1.2) |
+| 1.21.11 | [Download](https://github.com/bobbyboy3004/stream-chaos/releases/latest/download/stream-chaos-mc1.21.11.jar) | [Fabric API](https://modrinth.com/mod/fabric-api/versions?g=1.21.11) |
+
+**Flashing lights:** this mod has flashing and glitching effects.
+
 ## Use it
 1. Pick the jar with your Minecraft version in its name, like `stream-chaos-mc26.4.1`. Put it in your `mods` folder with the Fabric API for the same version. Only use one Stream Chaos jar at a time.
 2. Go to **Options > Stream...**, pick your platform and type your username.
@@ -66,3 +77,6 @@ Kick follows only show when Kick sends the follower's name. Find the key on stre
 Push to GitHub and the **build** action makes and tests a jar for every version. To build one yourself, run `gradlew build -Pmc=26.4.1` with Java 25. The jar lands in `build/26.4.1/libs`.
 
 Code that differs between Minecraft versions is in `src/mc...`, and `versions` says which version uses what.
+
+## License
+Made by bobbyboy3004, coded with AI. Free to use and stream, but please don't reupload it. See [LICENSE](LICENSE).

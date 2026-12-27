@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stream Chaos: your chat controls Minecraft</title>
+<meta name="description" content="A free Minecraft mod for streamers. Your live chat votes on what happens to you. Works with Twitch, YouTube, Kick and TikTok.">
+<meta property="og:title" content="Stream Chaos">
+<meta property="og:description" content="A free Minecraft mod for streamers. Your live chat votes on what happens to you.">
+<style>
+@font-face{font-family:"Pixelify Sans";font-weight:500;font-display:swap;src:url(fonts/pixelify-sans-latin-500-normal.woff2) format("woff2");unicode-range:U+0-2F,U+3A-FF}
+@font-face{font-family:"Pixelify Sans";font-weight:700;font-display:swap;src:url(fonts/pixelify-sans-latin-700-normal.woff2) format("woff2");unicode-range:U+0-2F,U+3A-FF}
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:400;font-display:swap;src:url(fonts/atkinson-hyperlegible-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:700;font-display:swap;src:url(fonts/atkinson-hyperlegible-latin-700-normal.woff2) format("woff2")}
+:root{--ground:#17211b;--deep:#0e1511;--line:#34483b;--text:#eaf2e6;--soft:#a9bbab;--lime:#a6e22e;--red:#ff5a4f;--gold:#ffc83d;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--text);font:18px/1.6 "Atkinson Hyperlegible",system-ui,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+h1,h2,.px{font-family:"Pixelify Sans","Atkinson Hyperlegible",sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(3rem,9vw,5.5rem);font-weight:700}
+h2{font-size:2rem;margin-bottom:16px}
+p{margin:0 0 14px;max-width:62ch}
+a{color:var(--lime)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.warn{background:var(--gold);color:#221a00;padding:10px 0;font-weight:700}
+.warn p{margin:0;max-width:none}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;padding-top:64px;padding-bottom:64px}
+.hero p{font-size:1.25rem;margin:18px 0 26px}
+.btn{display:inline-block;background:var(--lime);color:#142000;text-decoration:none;font:700 1.3rem "Pixelify Sans","Atkinson Hyperlegible",sans-serif;padding:14px 24px;box-shadow:inset -4px -4px 0 #6f9c14,inset 4px 4px 0 #d3ff77}
+.btn:hover{background:#b9f046}
+.panel{background:var(--deep);border:4px solid var(--line);padding:18px}
+.panel .top{display:flex;justify-content:space-between;font-size:1.2rem;margin-bottom:12px}
+.opt{position:relative;display:flex;gap:12px;width:100%;padding:9px 10px;margin-bottom:8px;border:0;background:#1d2a22;color:var(--text);font:500 1.15rem "Pixelify Sans","Atkinson Hyperlegible",sans-serif;text-align:left;cursor:pointer}
+.opt i{position:absolute;left:0;top:0;bottom:0;width:0;background:#3c5a2a;transition:width .4s}
+.opt span{position:relative}.opt .n{color:var(--gold);min-width:2.2ch}.opt .c{margin-left:auto}
+.opt.win{outline:3px solid var(--lime)}
+.chat{height:4.9em;overflow:hidden;font-size:.95rem;color:var(--soft);display:flex;flex-direction:column;justify-content:flex-end;margin-top:12px}
+.chat b{color:var(--text)}
+section{padding:52px 0;border-top:4px solid var(--line)}
+.dl{display:grid;gap:10px;margin:0 0 20px;padding:0;list-style:none}
+.dl li{display:flex;align-items:center;gap:20px;background:var(--deep);padding:14px 18px;flex-wrap:wrap}
+.dl .v{font:700 1.6rem "Atkinson Hyperlegible",sans-serif;min-width:6ch}
+.dl small{color:var(--soft);flex:1;font-size:1rem}
+.dl .btn{font-size:1.1rem;padding:9px 18px}
+ol{padding-left:1.3em;max-width:62ch}ol li{margin-bottom:10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:32px 48px}
+.two h3{font:700 1.35rem "Pixelify Sans","Atkinson Hyperlegible",sans-serif;margin:0 0 6px}
+.two p{margin:0;color:var(--soft)}
+footer{border-top:4px solid var(--line);padding:32px 0 60px;color:var(--soft);font-size:1rem}
+@media(max-width:800px){.hero{grid-template-columns:1fr;padding-top:40px;padding-bottom:40px;gap:32px}.two{grid-template-columns:1fr}.dl small{flex-basis:100%;order:3}.dl .btn{margin-left:auto}}
+@media(prefers-reduced-motion:reduce){.opt i{transition:none}}
+</style>
+</head>
+<body>
+<div class="warn"><div class="wrap"><p>⚠ Flashing lights: this mod has flashing and glitching effects. Don't use it if you have photosensitive epilepsy, and warn your viewers.</p></div></div>
+
+<main>
+<div class="wrap hero">
+  <div>
+    <h1>Stream Chaos</h1>
+    <p>A free Minecraft mod for streamers. Your chat types a number, and the winning event happens to you.</p>
+    <a class="btn" href="#download">Download</a>
+  </div>
+  <div class="panel" aria-label="Example vote">
+    <div class="top px"><span id="head">Type a number!</span><span id="time">10</span></div>
+    <div id="opts"></div>
+    <div class="chat" id="chat" aria-hidden="true"></div>
+  </div>
+</div>
+
+<section id="download"><div class="wrap">
+  <h2>Download</h2>
+  <p>Pick the Minecraft version you play. They all have the same features.</p>
+  <ul class="dl" id="dl">
+    <li><span class="v">26.4.1</span><small>Newest. <a href="https://modrinth.com/mod/fabric-api/versions?g=26.4.1">Get Fabric API for 26.4.1</a></small><a class="btn" aria-label="Download for Minecraft 26.4.1" href="https://github.com/bobbyboy3004/stream-chaos/releases/latest/download/stream-chaos-mc26.4.1.jar">Download</a></li>
+    <li><span class="v">26.3</span><small><a href="https://modrinth.com/mod/fabric-api/versions?g=26.3">Get Fabric API for 26.3</a></small><a class="btn" aria-label="Download for Minecraft 26.3" href="https://github.com/bobbyboy3004/stream-chaos/releases/latest/download/stream-chaos-mc26.3.jar">Download</a></li>
+    <li><span class="v">26.2</span><small><a href="https://modrinth.com/mod/fabric-api/versions?g=26.2">Get Fabric API for 26.2</a></small><a class="btn" aria-label="Download for Minecraft 26.2" href="https://github.com/bobbyboy3004/stream-chaos/releases/latest/download/stream-chaos-mc26.2.jar">Download</a></li>
+    <li><span class="v">26.1.2</span><small><a href="https://modrinth.com/mod/fabric-api/versions?g=26.1.2">Get Fabric API for 26.1.2</a></small><a class="btn" aria-label="Download for Minecraft 26.1.2" href="https://github.com/bobbyboy3004/stream-chaos/releases/latest/download/stream-chaos-mc26.1.2.jar">Download</a></li>
+    <li><span class="v">1.21.11</span><small><a href="https://modrinth.com/mod/fabric-api/versions?g=1.21.11">Get Fabric API for 1.21.11</a></small><a class="btn" aria-label="Download for Minecraft 1.21.11" href="https://github.com/bobbyboy3004/stream-chaos/releases/latest/download/stream-chaos-mc1.21.11.jar">Download</a></li>
+  </ul>
+  <h2 style="margin-top:40px">Install</h2>
+  <ol>
+    <li>Install <a href="https://fabricmc.net/use/installer/">Fabric</a> for your Minecraft version.</li>
+    <li>Put the Stream Chaos jar and Fabric API in your <b>mods</b> folder. On Windows, press Win + R and type <b>%appdata%\.minecraft\mods</b> to find it.</li>
+    <li>In Minecraft, open <b>Options &gt; Stream...</b>, pick your platform and type your username.</li>
+    <li>Join a singleplayer world and go live. To practice first, turn on <b>Test mode</b>.</li>
+  </ol>
+</div></section>
+
+<section><div class="wrap">
+  <h2>What chat can do</h2>
+  <div class="two">
+    <div><h3>131 events</h3><p>Zombie parties, a tsunami, ice floors, low gravity, a trader who only sells dirt. Turn off any you don't like.</p></div>
+    <div><h3>Take Control</h3><p>Chat plays for 45 seconds. They get your WASD, Space and mouse look.</p></div>
+    <div><h3>Super chaos</h3><p>After a vote, there's a 40% chance of 5 rounds where every event is much worse.</p></div>
+    <div><h3>10 secret events</h3><p>Nobody votes for these. Disobey one, and everything turns red until you mine 100 blocks.</p></div>
+    <div><h3>Donations and follows</h3><p>They show up in the corner with the name and message. Big donors get to pick an event.</p></div>
+    <div><h3>Four platforms</h3><p>Twitch, YouTube, Kick and TikTok, even all at the same time. TikTok also needs a free key.</p></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <h2>Good to know</h2>
+  <p>Some events really destroy blocks, so play on a copy of any world you care about. The mod turns itself off on servers. It works in singleplayer and in worlds you open to friends.</p>
+  <p>While you use it, the mod connects to the platforms you pick, and to Streamlabs if you add your key. It reads your chat, follows and donations to run the events.</p>
+  <p>This is the first release. If something breaks, <a href="https://github.com/bobbyboy3004/stream-chaos/issues">tell me on GitHub</a>.</p>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <p>Made by bobbyboy3004, coded with AI. © 2026 bobbyboy3004, all rights reserved. Free to use and stream. Please don't reupload it. <a href="https://github.com/bobbyboy3004/stream-chaos">All the code and details</a></p>
+  <p>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+</div></footer>
+
+<script>
+const EV=["Zombie Party","Ice Floor","Low Gravity","Slippery Hands","Tsunami","Night","Slow Legs","Glitchy Screen","Take Control","Dirt Salesman"];
+const WHO=["pixel_pete","moss.exe","lavaLlama","ggGoose","tinyCreeper","nightowl77","beanbag"];
+const pick=a=>a[Math.floor(Math.random()*a.length)], $=id=>document.getElementById(id);
+let opts,time,over;
+function draw(){
+  const sum=opts.reduce((s,o)=>s+o.v,0)||1, top=Math.max(...opts.map(o=>o.v));
+  opts.forEach(o=>{o.el.querySelector("i").style.width=o.v/sum*100+"%";o.el.querySelector(".c").textContent=o.v;o.el.classList.toggle("win",over&&o===over)});
+  $("time").textContent=over?"":time;
+}
+function say(name,n){
+  const d=document.createElement("div"),b=document.createElement("b");b.textContent=name+" ";d.append(b,String(n));
+  $("chat").append(d);while($("chat").children.length>8)$("chat").firstChild.remove();
+}
+function vote(o,name){if(over)return;o.v++;say(name,o.n);draw()}
+function round(){
+  const names=[...EV].sort(()=>Math.random()-.5).slice(0,4),nums=new Set();
+  while(nums.size<4)nums.add(1+Math.floor(Math.random()*99));
+  over=null;time=10;$("head").textContent="Type a number!";$("opts").replaceChildren();
+  opts=[...nums].map((n,i)=>{
+    const el=document.createElement("button");el.className="opt";
+    el.innerHTML='<i></i><span class="n"></span><span class="e"></span><span class="c"></span>';
+    el.querySelector(".n").textContent=n;el.querySelector(".e").textContent=names[i];
+    const o={n,e:names[i],v:0,el};el.onclick=()=>vote(o,"you");$("opts").append(el);return o});
+  draw();
+}
+round();
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+if(!calm){
+  setInterval(()=>{if(!over&&!document.hidden)vote(pick(opts),pick(WHO))},700);
+  setInterval(()=>{if(document.hidden)return;
+    if(over){if(--time<-4)round();return}
+    if(--time<=0){time=0;over=opts.reduce((a,b)=>b.v>a.v?b:a);$("head").textContent=over.e+" wins!"}
+    draw()},1000);
+}else $("time").textContent="";
+</script>
+</body>
+</html>
