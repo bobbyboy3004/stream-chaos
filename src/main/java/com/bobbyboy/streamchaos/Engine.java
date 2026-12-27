@@ -136,6 +136,7 @@ public final class Engine implements ChatSource.Listener {
 			calm();
 			donors.clear();
 			ClientFx.reset();
+			Secrets.leave();
 			testMode = false;
 			return;
 		}
@@ -145,6 +146,8 @@ public final class Engine implements ChatSource.Listener {
 		tickClientEvents();
 		takeOrders();
 		if (bannerTicks > 0) bannerTicks--;
+		Secrets.tick(client, shouldRun(), (phase == Phase.OFF || phase == Phase.BREAK) && !superNext && !busy() && donors.isEmpty());
+		if (Secrets.busy()) { inbox.clear(); return; } // votes wait until the order is over
 
 		// These finish even if the stream goes offline in the middle
 		ticks++;
@@ -418,6 +421,7 @@ public final class Engine implements ChatSource.Listener {
 		Alerts.clear();
 		donors.clear();
 		bannerTicks = 0;
+		Secrets.cancel();
 		calm();
 		if (client.getServer() != null) ServerSide.stopAllSoon(client.getServer());
 	}

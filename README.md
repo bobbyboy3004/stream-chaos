@@ -18,6 +18,9 @@ Viewers type `w`, `a`, `s`, `d`, `jump`, `walk forwards`, `go left`, `look up`, 
 
 The smaller fifth number is **Random**. If it wins, a light runs over the 4 events and stops on one.
 
+## Secret events
+There are 10 of them and nobody votes for them. While you are live, STOP has a 10% chance every minute, and so does one of the other nine. You get an order. Disobey, and everything turns red until you mine 100 blocks. Quitting the world doesn't end it, but **Stop all** does. Change the chance in **Options > Stream... > Chaos...**
+
 ## Flashing lights
 The yellow lightning sign is always on screen while the mod is running. The mod has flashing and glitching effects, so please also warn viewers in your stream title. You can turn off single events in **Events...**
 

@@ -42,7 +42,7 @@ public final class Hud {
 		java.util.Set<String> now = new java.util.HashSet<>();
 		for (Engine.Timer t : e.timers()) { now.add(t.event().id); timerAge.merge(t.event().id, 1, Integer::sum); }
 		timerAge.keySet().retainAll(now);
-		boolean flashy = ClientFx.glitch || ClientFx.disco || ClientFx.oldTv || ClientFx.boo || e.superChaos() || e.phase == Engine.Phase.SUPER_INTRO || now.contains("lightning");
+		boolean flashy = Secrets.red() || Secrets.busy() || ClientFx.glitch || ClientFx.disco || ClientFx.oldTv || ClientFx.boo || e.superChaos() || e.phase == Engine.Phase.SUPER_INTRO || now.contains("lightning");
 		if (flashy) flashText = 60; else if (flashText > 0) flashText--;
 		if (MinecraftClient.getInstance().player == null) flashText = 200;
 		for (int i = 0; i < 5; i++) {
@@ -52,10 +52,15 @@ public final class Hud {
 	}
 
 	private static int alpha(int color, int a) { return color & 0xFFFFFF | a << 24; }
-	private static int rainbow(float offset) { return 0xFF000000 | Color.HSBtoRGB((ticks % 80) / 80f + offset, 0.55f, 1f); }
+	/** The color of row i. During a red takeover everything is a shade of red. */
+	private static int hue(int i) { return Secrets.red() ? new int[] {0xFFFF3040, 0xFFC01028, 0xFFFF6A74, 0xFF9A0C20}[i] : COLORS[i]; }
+	private static int rainbow(float offset) {
+		if (Secrets.red()) return 0xFF000000 | Color.HSBtoRGB(0.985f, 0.85f, 0.7f + 0.3f * (float) Math.sin((ticks / 40f + offset) * Math.PI * 2));
+		return 0xFF000000 | Color.HSBtoRGB((ticks % 80) / 80f + offset, 0.55f, 1f);
+	}
 
 	/** Two shades of the same color with a light top-left and dark bottom-right edge, like a Minecraft button. */
-	private static void bevel(DrawContext c, int x, int y, int w, int h, int color) {
+	static void bevel(DrawContext c, int x, int y, int w, int h, int color) {
 		c.fill(x, y, x + w, y + h, 0xFF000000);
 		c.fill(x + 1, y + 1, x + w - 1, y + h - 1, color);
 		c.fill(x + 1, y + 1, x + w - 1, y + 2, 0x70FFFFFF);
@@ -65,7 +70,9 @@ public final class Hud {
 	}
 
 	/** Blocky box: stepped corners, a hard shadow, a stone-like fill and a border made of colored squares. */
-	private static void frame(DrawContext c, int x, int y, int w, int h, int warn) {
+	static void frame(DrawContext c, int x, int y, int w, int h, int warn) {
+		if (Secrets.red() && warn == 0) warn = rainbow(0);
+		else if (Secrets.red()) warn = 0xFFD01428;
 		if (!clear) {
 		c.fill(x + 4, y + 4, x + w + 4, y + h + 4, 0x60000000);
 		c.fill(x + 4, y, x + w - 4, y + h, 0xFF000000);
@@ -90,7 +97,7 @@ public final class Hud {
 	}
 
 	/** A bar made of little blocks instead of one smooth line. */
-	private static void blocks(DrawContext c, int x, int y, int w, int h, float full, int color) {
+	static void blocks(DrawContext c, int x, int y, int w, int h, float full, int color) {
 		int count = w / 5, lit = full <= 0 ? 0 : Math.max(1, Math.round(count * full));
 		for (int i = 0; i < count; i++) {
 			int bx = x + i * 5;
@@ -103,7 +110,7 @@ public final class Hud {
 	}
 
 	/** Whole-number sizes only, so every font pixel stays a perfect square. */
-	private static void big(DrawContext c, TextRenderer font, String s, int x, int y, int size, int color, boolean shadow) {
+	static void big(DrawContext c, TextRenderer font, String s, int x, int y, int size, int color, boolean shadow) {
 		c.getMatrices().pushMatrix();
 		c.getMatrices().translate(x, y);
 		c.getMatrices().scale(size, size);
@@ -119,7 +126,7 @@ public final class Hud {
 	private static float boardSize() { return StreamChaos.CONFIG.boardSize / 100f; }
 
 	/** Swaps some letters for junk, so text looks broken. */
-	private static String broken(String text, int oneIn) {
+	static String broken(String text, int oneIn) {
 		StringBuilder b = new StringBuilder(text);
 		Random r = new Random(ticks / 3 * 977 + text.hashCode());
 		for (int i = 0; i < b.length(); i++) if (b.charAt(i) != ' ' && r.nextInt(oneIn) == 0) b.setCharAt(i, "#%&@$?!/\\X0".charAt(r.nextInt(11)));
@@ -131,14 +138,14 @@ public final class Hud {
 		Random r = new Random(ticks / 3 * 31L);
 		for (int i = 0; i < 5; i++) {
 			int gy = y + r.nextInt(h), shift = r.nextInt(17) - 8, tall = 1 + r.nextInt(4);
-			c.fill(x + shift, gy, x + w + shift, gy + tall, 0x5000FFFF);
+			c.fill(x + shift, gy, x + w + shift, gy + tall, Secrets.red() ? 0x50A00010 : 0x5000FFFF);
 			c.fill(x - shift, gy + 2, x + w - shift, gy + 2 + tall, 0x50FF0044);
 		}
 		for (int i = 0; i < 14; i++) {
 			int size = 4 * (1 + r.nextInt(2)), gx = x - 8 + r.nextInt(w + 12), gy = y - 6 + r.nextInt(h + 8);
 			int gw = size * (1 + r.nextInt(3));
 			if (gx < x + 10 + TILE && gx + gw > x + 6) continue; // never hide the numbers
-			c.fill(gx, gy, gx + gw, gy + size, alpha(new int[] {0xFFFF00FF, 0xFF00FFFF, 0xFFFF0044, 0xFF000000}[r.nextInt(4)], 0xB0));
+			c.fill(gx, gy, gx + gw, gy + size, alpha((Secrets.red() ? new int[] {0xFFFF1030, 0xFF90000F, 0xFFFF5A68, 0xFF000000} : new int[] {0xFFFF00FF, 0xFF00FFFF, 0xFFFF0044, 0xFF000000})[r.nextInt(4)], 0xB0));
 		}
 	}
 
@@ -170,7 +177,7 @@ public final class Hud {
 
 		String title = spin ? "RANDOM!" : result ? (donor ? "DONOR CHOSE" : "CHAT CHOSE") : donor ? "YOU PICK!" : "TYPE";
 		int size = result || donor || spin ? 2 : 3;
-		String shown = chaos ? broken(title, 6) : title;
+		String shown = chaos || Secrets.red() ? broken(title, 6) : title;
 		big(c, font, shown, x + W / 2 - font.getWidth(title) * size / 2, y + (size == 2 ? 14 : 10), size, chaos ? 0xFFFF3030 : 0, true);
 		if (!result && !spin) {
 			String secs = String.valueOf((left + 19) / 20);
@@ -182,7 +189,7 @@ public final class Hud {
 		for (int i = 0; i < n; i++) best = Math.max(best, e.round.count(i));
 		for (int i = 0; i < n; i++) {
 			ChaosEvent event = e.options.get(i);
-			int ry = y + TOP + i * ROW, color = COLORS[i];
+			int ry = y + TOP + i * ROW, color = hue(i);
 			boolean won = (result && i == e.winner) || (spin && i == e.spinAt), faded = (result || (spin && e.landed)) && !won;
 			if (won && result && time >= GO) continue; // it has left the board, see result()
 			boolean leading = !result && best > 0 && e.round.count(i) == best;
@@ -228,7 +235,7 @@ public final class Hud {
 				px -= 2;
 			}
 		}
-		if (chaos) glitchBoard(c, x, y, W, h);
+		if (chaos || Secrets.red()) glitchBoard(c, x, y, W, h);
 		clear = false;
 		c.getMatrices().popMatrix();
 	}
@@ -256,7 +263,7 @@ public final class Hud {
 		boolean low = StreamChaos.CONFIG.corner == ChaosConfig.Corner.TOP_RIGHT; // don't cover the notifications
 		float x1 = screenW - w - 8, y1 = low ? screenH - 120 : 10;
 		int x = Math.round(x0 + (x1 - x0) * move + leave * (w + 30)), y = Math.max(5, Math.round(y0 + (y1 - y0) * move));
-		int color = COLORS[e.winner % 4];
+		int color = hue(e.winner % 4);
 		clear = StreamChaos.CONFIG.clearBoard;
 		frame(c, x, y, w, h, color);
 		if (grow > 0.7f) {
@@ -345,13 +352,13 @@ public final class Hud {
 		java.util.List<ChaosEvent> all = com.bobbyboy.streamchaos.events.Events.ALL;
 		int page = (int) (ticks / 70 % ((all.size() + 6) / 7)); // a new page every few seconds
 		for (int i = 0; i < 7 && page * 7 + i < all.size(); i++)
-			c.drawText(font, fitted(font, "> " + all.get(page * 7 + i).name, W - 26), x + 14, y + 81 + i * 11, COLORS[i % 4], true);
+			c.drawText(font, fitted(font, "> " + all.get(page * 7 + i).name, W - 26), x + 14, y + 81 + i * 11, hue(i % 4), true);
 		c.drawText(font, fitted(font, e.lastPick.isEmpty() ? "Waiting..." : "Now: " + e.lastPick, W - 24), x + 12, y + h - 20, 0xFFFF7070, true);
 		c.getMatrices().popMatrix();
 	}
 
 	/** Text as wide as fits, in whole steps so the pixels stay square. */
-	private static void huge(DrawContext c, TextRenderer font, String text, String shown, int w, int cy, int most, int color, int dx, int dy) {
+	static void huge(DrawContext c, TextRenderer font, String text, String shown, int w, int cy, int most, int color, int dx, int dy) {
 		int size = Math.max(1, Math.min(most, (w - 24) / Math.max(1, font.getWidth(text))));
 		big(c, font, shown, w / 2 - font.getWidth(text) * size / 2 + dx, cy - size * 4 + dy, size, color, true);
 	}
@@ -511,6 +518,14 @@ public final class Hud {
 		if (donation) blocks(c, 12, h - 11, w - 24, 3, card.left / (float) card.total, color == 0 ? rainbow(0) : color);
 	}
 
+	/** True while a board is on the right side of the screen. */
+	static boolean boardUp() { return slide > 0.05f || chaosSlide > 0.05f || controlSlide > 0.05f; }
+
+	public static void secrets(DrawContext c) {
+		MinecraftClient client = MinecraftClient.getInstance();
+		if (client.player != null) SecretHud.over(c, client.textRenderer, client.getWindow().getScaledWidth(), client.getWindow().getScaledHeight(), ticks, partial);
+	}
+
 	public static void effects(DrawContext c) {
 		MinecraftClient client = MinecraftClient.getInstance();
 		if (client.player == null) return;
@@ -520,6 +535,7 @@ public final class Hud {
 			if (client.currentScreen == null) c.applyBlur();
 			c.fill(0, 0, w, h, alpha(0xFFFFFF, 0x28 + ClientFx.level * 0x28));
 		}
+		SecretHud.under(c, client.textRenderer, w, h, ticks, partial);
 		if (ClientFx.disco) c.fill(0, 0, w, h, alpha(rainbow(0), 0x48 + ClientFx.level * 0x18));
 		if (ClientFx.tunnel) tunnel(c, w, h);
 		if (ClientFx.glitch) glitch(c, client.textRenderer, w, h);
@@ -564,14 +580,14 @@ public final class Hud {
 				bevel(c, x, y, aw, 40, 0xFFC6C6C6);
 				c.fill(x + 2, y + 2, x + aw - 2, y + 13, 0xFF2040C0);
 				c.drawText(font, "x", x + aw - 10, y + 3, 0xFFFFFFFF, false);
-				c.drawText(font, ad, x + 8, y + 21, COLORS[i % 4] & 0xFF7F7F7F, false);
+				c.drawText(font, ad, x + 8, y + 21, hue(i % 4) & 0xFF7F7F7F, false);
 			}
 		}
 		if (ClientFx.wChat) {
 			Random r = new Random(9);
 			for (int i = 0; i < 40 * (1 + level); i++) {
 				int size = 1 + r.nextInt(4), x = r.nextInt(w), y = h - (int) ((r.nextInt(h * 2) + ticks * (1 + size)) % (h + 40));
-				big(c, font, "W", x, y, size, COLORS[r.nextInt(4)], true);
+				big(c, font, "W", x, y, size, hue(r.nextInt(4)), true);
 			}
 		}
 		if (ClientFx.battery) {

@@ -143,6 +143,49 @@ public class RobotTest implements FabricClientGameTest {
 			check(c.computeOnClient(m -> StreamChaos.ENGINE.timers().isEmpty()), "timers go away");
 			reset(w, c);
 
+			// Secret events: obeying is safe, disobeying turns everything red until 100 blocks are mined
+			c.runOnClient(m -> { StreamChaos.CONFIG.secretChance = 0; Secrets.begin(m, Secrets.Secret.STOP); });
+			c.waitTicks(60);
+			c.takeScreenshot("secret-stop");
+			c.waitTicks(90);
+			check(c.computeOnClient(m -> Secrets.now == null && !Secrets.red()), "standing still survives STOP");
+			c.runOnClient(m -> Secrets.begin(m, Secrets.Secret.STOP));
+			c.waitTicks(40);
+			c.getInput().holdKeyFor(o -> o.forwardKey, 5);
+			c.waitTicks(5);
+			check(c.computeOnClient(m -> Secrets.red()), "moving during STOP turns everything red");
+			c.waitTicks(150);
+			c.takeScreenshot("red-takeover");
+			c.runOnClient(m -> m.interactionManager.breakBlock(m.player.getBlockPos().add(1, -1, 0)));
+			c.waitTicks(3);
+			check(c.computeOnClient(m -> Secrets.redLeft) == 99, "mining a block counts: " + c.computeOnClient(m -> Secrets.redLeft) + " left");
+			c.runOnClient(m -> { for (int i = 0; i < 99; i++) Secrets.mined(m); });
+			check(c.computeOnClient(m -> !Secrets.red()), "100 blocks end it");
+			c.waitTicks(20);
+			c.runOnClient(m -> Secrets.begin(m, Secrets.Secret.JUMP));
+			c.getInput().holdKeyFor(o -> o.jumpKey, 160);
+			check(c.computeOnClient(m -> Secrets.now == null && !Secrets.red()), "10 jumps survive JUMP");
+			c.runOnClient(m -> Secrets.begin(m, Secrets.Secret.KEEP_MOVING));
+			c.getInput().holdKeyFor(o -> o.leftKey, 210);
+			check(c.computeOnClient(m -> Secrets.now == null && !Secrets.red()), "walking survives KEEP MOVING");
+			c.runOnClient(m -> Secrets.begin(m, Secrets.Secret.HIDE));
+			c.getInput().holdKeyFor(o -> o.sneakKey, 160);
+			check(c.computeOnClient(m -> Secrets.now == null && !Secrets.red()), "sneaking survives HIDE");
+			c.runOnClient(m -> { Secrets.begin(m, Secrets.Secret.SPIN); });
+			for (int i = 0; i < 40; i++) { c.runOnClient(m -> m.player.changeLookDirection(300, 0)); c.waitTicks(1); }
+			check(c.computeOnClient(m -> Secrets.now == null && !Secrets.red()), "spinning survives SPIN");
+			c.runOnClient(m -> { Secrets.begin(m, Secrets.Secret.LOOK_UP); m.player.changeLookDirection(0, -900); });
+			c.waitTicks(25);
+			check(c.computeOnClient(m -> Secrets.now == null && !Secrets.red()), "looking up survives LOOK UP");
+			c.runOnClient(m -> m.player.changeLookDirection(0, 500));
+			for (Secrets.Secret secret : new Secrets.Secret[] {Secrets.Secret.LOOK_UP, Secrets.Secret.JUMP, Secrets.Secret.RUN, Secrets.Secret.HIDE, Secrets.Secret.SPIN, Secrets.Secret.DIG, Secrets.Secret.KEEP_MOVING}) {
+				c.runOnClient(m -> Secrets.begin(m, secret));
+				c.waitTicks(secret.grace + secret.length + 5);
+				check(c.computeOnClient(m -> Secrets.red()), "ignoring " + secret.title + " turns everything red");
+				c.runOnClient(m -> Secrets.cancel());
+			}
+			reset(w, c);
+
 			// Donors
 			c.runOnClient(m -> StreamChaos.ENGINE.onAlert(new Alert(Alert.Kind.DONATION, "Kick", 0, "Jimmy Bob", "donated $100", 100, ""), "robot"));
 			c.waitTicks(20);

@@ -38,8 +38,14 @@ public class ChaosScreen extends Screen {
 			StreamChaos.ENGINE.startSuper();
 			client.setScreen(null);
 		}).active = client.world != null && Engine.allowed(client);
-		button(left, 154, 310, "Donor powers: " + (config.donorEvents ? "ON" : "OFF"), "$100 lets someone pick an event. $500 puts them in charge for 2 minutes.", () -> { config.donorEvents = !config.donorEvents; clearAndInit(); });
-		button(width / 2 - 77, 210, 153, "Done", "Save and go back", this::close);
+		button(left, 154, 310, "Donor powers: " + (config.donorEvents ? "ON" : "OFF"), "$10 shows in the middle first. $100 lets someone pick an event. $500 puts them in charge for 2 minutes.", () -> { config.donorEvents = !config.donorEvents; clearAndInit(); });
+		addDrawableChild(new StreamScreen.Slider(left, 189, "Secrets", 0, 100, config.secretChance, "% a minute") { @Override void changed(int v) { config.secretChance = v; } });
+		button(left + 157, 189, 153, "Try a secret event", "You get an order. Obey it, or everything turns red until you mine 100 blocks.", () -> {
+			StreamChaos.save();
+			client.setScreen(null);
+			Secrets.tryOne(client);
+		}).active = client.world != null && Engine.allowed(client);
+		button(width / 2 - 77, 213, 153, "Done", "Save and go back", this::close);
 	}
 
 	private void line(DrawContext c, int y, String text, int color) { c.drawText(textRenderer, text, width / 2 - textRenderer.getWidth(text) / 2, y, color, true); }
@@ -50,9 +56,7 @@ public class ChaosScreen extends Screen {
 		line(c, 22, "On your screen", 0xFF4DA6FF);
 		line(c, 107, "Super chaos", 0xFFFF5C5C);
 		line(c, 143, "Big donations", 0xFFFFC94D);
-		line(c, 178, "$10 = pops up in the middle first", 0xFFFFFFFF);
-		line(c, 188, "$100 = they pick an event", 0xFFFFFFFF);
-		line(c, 198, "$500 = Donate Chaos for 2 minutes", 0xFFFFFFFF);
+		line(c, 178, "Secret events", 0xFFFF1028);
 	}
 
 	@Override public void close() {

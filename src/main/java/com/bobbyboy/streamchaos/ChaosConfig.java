@@ -31,6 +31,10 @@ public class ChaosConfig {
 	/** See-through scoreboard. */
 	public boolean clearBoard = false;
 	public boolean timers = true;
+	/** Chance in percent, every minute, for the secret STOP event, and again for one of the other nine. */
+	public int secretChance = 10;
+	/** Blocks still to mine if you quit while everything was red. */
+	public int redLeft = 0;
 	/** Chance in percent that super chaos starts after a vote. */
 	public int superChance = 40;
 	public boolean donorEvents = true;
@@ -82,6 +86,7 @@ public class ChaosConfig {
 		boardSize = Math.max(30, Math.min(150, boardSize));
 		cardSize = Math.max(30, Math.min(150, cardSize));
 		maxCards = Math.max(1, Math.min(8, maxCards));
+		secretChance = Math.max(0, Math.min(100, secretChance));
 		superChance = Math.max(0, Math.min(100, superChance));
 		breakSeconds = Math.max(5, Math.min(300, breakSeconds));
 		return this;

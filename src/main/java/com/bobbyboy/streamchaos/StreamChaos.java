@@ -5,6 +5,7 @@ import com.bobbyboy.streamchaos.gui.StreamScreen;
 import java.nio.file.Path;
 import java.util.Random;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.event.client.player.ClientPlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
@@ -32,12 +33,13 @@ public class StreamChaos implements ClientModInitializer {
 	@Override public void onInitializeClient() {
 		ServerSide.register();
 		HudElementRegistry.addFirst(Identifier.of("streamchaos", "effects"), (context, counter) -> { Hud.partial = counter.getTickProgress(false); Hud.effects(context); });
-		HudElementRegistry.addLast(Identifier.of("streamchaos", "votes"), (context, counter) -> { Hud.timers(context); Hud.panel(context); Hud.result(context); Hud.control(context); Hud.donorChaos(context); Hud.alerts(context); Hud.superIntro(context); Hud.warning(context); });
+		HudElementRegistry.addLast(Identifier.of("streamchaos", "votes"), (context, counter) -> { Hud.timers(context); Hud.panel(context); Hud.result(context); Hud.control(context); Hud.donorChaos(context); Hud.alerts(context); Hud.superIntro(context); Hud.secrets(context); Hud.warning(context); });
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			ENGINE.tick(client);
 			Hud.tick();
 			if (client.player != null && !client.isPaused()) control(client, client.player);
 		});
+		ClientPlayerBlockBreakEvents.AFTER.register((world, player, pos, state) -> Secrets.mined(MinecraftClient.getInstance()));
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
 			if (screen instanceof OptionsScreen)
 				Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("Stream..."), b -> client.setScreen(new StreamScreen(screen)))
