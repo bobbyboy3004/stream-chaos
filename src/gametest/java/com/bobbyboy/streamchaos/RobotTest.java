@@ -96,7 +96,7 @@ public class RobotTest implements FabricClientGameTest {
 			c.waitTicks(260);
 			check(c.computeOnClient(m -> StreamChaos.ENGINE.phase) == Engine.Phase.VOTING, "a vote starts");
 			c.runOnClient(m -> {
-				Alerts.add(new Alert(Alert.Kind.DONATION, "Test", 0, "Big Fan", "donated $100.00", 100, "Keep going! Please vote for the tsunami again chat"));
+				Alerts.add(new Alert(Alert.Kind.DONATION, "Test", 0, "Big Fan", "donated $3.00", 3, "Keep going! Please vote for the tsunami again chat"));
 				Alerts.add(new Alert(Alert.Kind.DONATION, "Test", 0, "Chris", "donated $5.00", 5, "Can you say hi to my dog?"));
 				Alerts.add(Alert.follow(Platform.TWITCH, "NewFan"));
 			});
