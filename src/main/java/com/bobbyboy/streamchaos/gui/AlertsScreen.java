@@ -1,5 +1,6 @@
 package com.bobbyboy.streamchaos.gui;
 
+import com.bobbyboy.streamchaos.compat.Compat;
 import com.bobbyboy.streamchaos.*;
 import com.bobbyboy.streamchaos.chat.Alert;
 import com.bobbyboy.streamchaos.chat.Platform;
@@ -72,6 +73,6 @@ public class AlertsScreen extends BaseScreen {
 
 	@Override public void onClose() {
 		StreamChaos.save();
-		minecraft.setScreen(parent);
+		Compat.setScreen(parent);
 	}
 }

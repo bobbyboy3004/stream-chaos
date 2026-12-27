@@ -1,5 +1,6 @@
 package com.bobbyboy.streamchaos.gui;
 
+import com.bobbyboy.streamchaos.compat.Compat;
 import com.bobbyboy.streamchaos.*;
 import com.bobbyboy.streamchaos.chat.Alert;
 import com.bobbyboy.streamchaos.chat.Platform;
@@ -152,7 +153,7 @@ public final class Hud {
 	public static void panel(Draw c) {
 		Minecraft client = Minecraft.getInstance();
 		Engine e = StreamChaos.ENGINE;
-		if (slide < 0.02f || e.options.isEmpty() || client.options.hideGui) return;
+		if (slide < 0.02f || e.options.isEmpty() || Compat.hudHidden()) return;
 		Font font = client.font;
 		boolean result = e.phase == Engine.Phase.RESULT, spin = e.phase == Engine.Phase.ROULETTE, donor = e.donor != null, chaos = e.superChaos();
 		float time = e.ticks + partial;
@@ -250,7 +251,7 @@ public final class Hud {
 		Minecraft client = Minecraft.getInstance();
 		Engine e = StreamChaos.ENGINE;
 		float time = e.ticks + partial;
-		if (e.phase != Engine.Phase.RESULT || time < GO || e.winner >= e.options.size() || client.options.hideGui) return;
+		if (e.phase != Engine.Phase.RESULT || time < GO || e.winner >= e.options.size() || Compat.hudHidden()) return;
 		Font font = client.font;
 		ChaosEvent event = e.options.get(e.winner);
 		float scale = boardSize(), move = spring((time - GO) / 26), grow = out((time - GO) / 16), leave = in((time - (e.phaseLength - 14)) / 14);
@@ -280,7 +281,7 @@ public final class Hud {
 	/** Small clocks above the warning sign: what is happening to you and for how much longer. */
 	public static void timers(Draw c) {
 		Minecraft client = Minecraft.getInstance();
-		if (!StreamChaos.CONFIG.timers || client.options.hideGui) return;
+		if (!StreamChaos.CONFIG.timers || Compat.hudHidden()) return;
 		Font font = client.font;
 		float size = StreamChaos.CONFIG.cardSize / 100f;
 		boolean top = StreamChaos.CONFIG.corner == ChaosConfig.Corner.BOTTOM_RIGHT;
@@ -332,7 +333,7 @@ public final class Hud {
 	public static void donorChaos(Draw c) {
 		Minecraft client = Minecraft.getInstance();
 		Engine e = StreamChaos.ENGINE;
-		if (chaosSlide < 0.02f || e.donor == null || client.options.hideGui) return;
+		if (chaosSlide < 0.02f || e.donor == null || Compat.hudHidden()) return;
 		Font font = client.font;
 		float scale = boardSize();
 		c.pose().pushMatrix();
@@ -384,7 +385,7 @@ public final class Hud {
 				if (t > 75) huge(c, font, "MODE", "MODE", w, h / 2 + 34, 6, 0xFFFF3030, -dx, dy);
 				if (t > 95) huge(c, font, "5 rounds. Every event is worse.", "5 rounds. Every event is worse.", w, h / 2 + 76, 1, 0xFFFFC94D, 0, 0);
 			}
-		} else if (e.bannerTicks > 0 && !client.options.hideGui) {
+		} else if (e.bannerTicks > 0 && !Compat.hudHidden()) {
 			huge(c, font, e.banner, e.banner, w, h / 3, 3, 0, 0, 0);
 		}
 	}
@@ -414,7 +415,7 @@ public final class Hud {
 	/** Shows chat which buttons they have, and which ones they are pressing. */
 	public static void control(Draw c) {
 		Minecraft client = Minecraft.getInstance();
-		if (controlSlide < 0.02f || !TakeControl.active || client.options.hideGui) return;
+		if (controlSlide < 0.02f || !TakeControl.active || Compat.hudHidden()) return;
 		Font font = client.font;
 		float scale = boardSize();
 		c.pose().pushMatrix();
@@ -479,7 +480,7 @@ public final class Hud {
 
 	public static void alerts(Draw c) {
 		Minecraft client = Minecraft.getInstance();
-		if (Alerts.SHOWN.isEmpty() || client.options.hideGui) return;
+		if (Alerts.SHOWN.isEmpty() || Compat.hudHidden()) return;
 		Font font = client.font;
 		ChaosConfig.Corner corner = StreamChaos.CONFIG.corner;
 		boolean right = corner == ChaosConfig.Corner.TOP_RIGHT || corner == ChaosConfig.Corner.BOTTOM_RIGHT;
@@ -532,7 +533,7 @@ public final class Hud {
 		int w = client.getWindow().getGuiScaledWidth(), h = client.getWindow().getGuiScaledHeight();
 		if (ClientFx.blurry) {
 			// The game allows one blur per frame and menus use it, so only blur when no menu is open
-			if (client.screen == null) c.blur();
+			if (Compat.screen() == null) c.blur();
 			c.fill(0, 0, w, h, alpha(0xFFFFFF, 0x28 + ClientFx.level * 0x28));
 		}
 		SecretHud.under(c, client.font, w, h, ticks, partial);

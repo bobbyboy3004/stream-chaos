@@ -1,5 +1,6 @@
 package com.bobbyboy.streamchaos.gui;
 
+import com.bobbyboy.streamchaos.compat.Compat;
 import com.bobbyboy.streamchaos.*;
 import com.bobbyboy.streamchaos.compat.Draw;
 import net.minecraft.client.gui.components.Button;
@@ -37,13 +38,13 @@ public class ChaosScreen extends BaseScreen {
 		button(left + 157, 118, 153, "Start super chaos now", "5 rounds where every event is much worse", () -> {
 			StreamChaos.save();
 			StreamChaos.ENGINE.startSuper();
-			minecraft.setScreen(null);
+			Compat.setScreen(null);
 		}).active = minecraft.level != null && Engine.allowed(minecraft);
 		button(left, 154, 310, "Donor powers: " + (config.donorEvents ? "ON" : "OFF"), "$10 shows in the middle first. $100 lets someone pick an event. $500 puts them in charge for 2 minutes.", () -> { config.donorEvents = !config.donorEvents; rebuildWidgets(); });
 		addRenderableWidget(new StreamScreen.Slider(left, 189, "Secrets", 0, 100, config.secretChance, "% a minute") { @Override void changed(int v) { config.secretChance = v; } });
 		button(left + 157, 189, 153, "Try a secret event", "You get an order. Obey it, or everything turns red until you mine 100 blocks.", () -> {
 			StreamChaos.save();
-			minecraft.setScreen(null);
+			Compat.setScreen(null);
 			Secrets.tryOne(minecraft);
 		}).active = minecraft.level != null && Engine.allowed(minecraft);
 		button(width / 2 - 77, 213, 153, "Done", "Save and go back", this::onClose);
@@ -61,6 +62,6 @@ public class ChaosScreen extends BaseScreen {
 
 	@Override public void onClose() {
 		StreamChaos.save();
-		minecraft.setScreen(parent);
+		Compat.setScreen(parent);
 	}
 }

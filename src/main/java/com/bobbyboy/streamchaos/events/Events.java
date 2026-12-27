@@ -1,13 +1,15 @@
 package com.bobbyboy.streamchaos.events;
 
+import com.bobbyboy.streamchaos.compat.Compat;
 import com.bobbyboy.streamchaos.ClientFx;
 import com.bobbyboy.streamchaos.TakeControl;
 import java.util.*;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -83,7 +85,7 @@ public final class Events {
 
 		WanderingTrader[] trader = new WanderingTrader[1];
 		world("leave_me", "Leave Me Alone!", "1 dirt for 64 emeralds. Great deal!", 60).start(s -> {
-			WanderingTrader t = (WanderingTrader) EntityType.WANDERING_TRADER.spawn(s.world(), s.spotNear(6, 10), EntitySpawnReason.EVENT);
+			WanderingTrader t = (WanderingTrader) BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("wandering_trader")).spawn(s.world(), s.spotNear(6, 10), EntitySpawnReason.EVENT);
 			if (t == null) return;
 			t.setCustomName(Component.literal("Dirt Salesman"));
 			t.addTag("streamchaos");
@@ -102,7 +104,7 @@ public final class Events {
 				}
 				who.getNavigation().moveTo(p, 1.15);
 			}
-			if (t % 120 == 20) p.displayClientMessage(Component.literal("<Dirt Salesman> " + TRADER_LINES[Srv.RANDOM.nextInt(TRADER_LINES.length)]), false);
+			if (t % 120 == 20) Compat.tell(p, Component.literal("<Dirt Salesman> " + TRADER_LINES[Srv.RANDOM.nextInt(TRADER_LINES.length)]));
 		}).stop(s -> { if (trader[0] != null) trader[0].discard(); trader[0] = null; });
 
 		screen("glasses", "I Need Glasses", "Who can even read this?", 30)
@@ -261,11 +263,11 @@ public final class Events {
 		// ---------- your stuff ----------
 		world("clothes", "Where Are My Clothes?", "Your armor fell off", 0).guests().start(s -> {
 			Inventory inv = s.player().getInventory();
-			for (int i = 36; i < 40; i++) { s.player().drop(inv.getItem(i).copy(), true); inv.setItem(i, ItemStack.EMPTY); }
+			for (int i = 36; i < 40; i++) { Compat.drop(s.player(), inv.getItem(i).copy()); inv.setItem(i, ItemStack.EMPTY); }
 			s.sound("item.armor.equip_leather", 1, 0.6f);
 		});
 		world("mystery", "Mystery Item", "It could be anything!", 0).guests().start(s -> {
-			List<net.minecraft.resources.Identifier> all = new ArrayList<>(net.minecraft.core.registries.BuiltInRegistries.ITEM.keySet());
+			List<Identifier> all = new ArrayList<>(BuiltInRegistries.ITEM.keySet());
 			s.cmd("give @s " + all.get(Srv.RANDOM.nextInt(all.size())));
 			s.sound("entity.experience_orb.pickup", 1, 1);
 		});
@@ -300,7 +302,7 @@ public final class Events {
 		trail("gold", "The Golden Touch", "Everything you step on turns to gold (not really)", s -> Blocks.GOLD_BLOCK.defaultBlockState());
 		trail("hot_feet", "Hot Feet", "Don't stand still!", s -> Blocks.MAGMA_BLOCK.defaultBlockState());
 		trail("sticky_feet", "Sticky Feet", "Honey everywhere", s -> Blocks.SOUL_SAND.defaultBlockState());
-		trail("disco_floor", "Disco Floor", "Dance!", s -> List.of(Blocks.RED_CONCRETE, Blocks.YELLOW_CONCRETE, Blocks.LIME_CONCRETE, Blocks.BLUE_CONCRETE, Blocks.PINK_CONCRETE).get(Srv.RANDOM.nextInt(5)).defaultBlockState());
+		trail("disco_floor", "Disco Floor", "Dance!", s -> BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(List.of("red", "yellow", "lime", "blue", "pink").get(Srv.RANDOM.nextInt(5)) + "_concrete")).defaultBlockState());
 		world("morning", "Good Morning!", "Rise and shine", 0).overworld().guests().start(s -> s.cmd("time set day"));
 		world("storm", "Stormy Weather", "Get inside!", 0).overworld().guests().start(s -> s.cmd("weather thunder"));
 		world("slow_time", "Slow Motion", "Eeeeeveeeeryyyythiiiing iiiis slooooow", 10).start(s -> s.cmd("tick rate " + (10 - s.level * 3))).stop(s -> s.cmd("tick rate 20"));

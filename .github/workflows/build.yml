@@ -17,7 +17,8 @@ jobs:
       - run: chmod +x ./gradlew && ./gradlew compileJava compileGametestJava -Pmc=${{ matrix.mc }} --continue
       - if: failure()
         run: |
-          jar=$(find ~/.gradle/caches/fabric-loom .gradle/loom-cache -name 'minecraft-*.jar' 2>/dev/null | grep -v -i 'sources\|intermediary\|backup' | xargs ls -S | head -1); echo "$jar"
-          for c in client.gui.GuiGraphicsExtractor client.gui.screens.Screen client.Minecraft client.gui.Gui client.Options client.MouseHandler client.player.KeyboardInput client.player.LocalPlayer client.gui.components.EditBox client.gui.components.AbstractSliderButton client.multiplayer.ServerData client.multiplayer.MultiPlayerGameMode world.entity.player.Player server.MinecraftServer world.entity.Entity world.level.material.FlowingFluid world.level.Level commands.Commands world.entity.EntityType; do
+          jar=$(find ~/.gradle/caches/fabric-loom .gradle/loom-cache -name 'minecraft*merged*.jar' 2>/dev/null | grep -vi 'sources' | xargs ls -S | head -1); echo "$jar"
+          for c in client.gui.GuiGraphicsExtractor client.gui.screens.Screen client.Minecraft client.gui.Gui client.Options client.MouseHandler client.player.KeyboardInput client.player.LocalPlayer client.gui.components.EditBox client.gui.components.AbstractSliderButton client.multiplayer.ServerData client.multiplayer.MultiPlayerGameMode world.entity.player.Player server.MinecraftServer world.entity.Entity world.level.material.FlowingFluid world.level.Level commands.Commands world.entity.EntityType client.gui.Hud world.level.block.Blocks; do
             echo "@@ $c"; javap -protected -cp "$jar" "net.minecraft.$c" 2>/dev/null | sed 's/net\.minecraft\.//g; s/^ */@ /' | grep -vE '\$|lambda' | head -260
           done
+          for n in $(jar tf "$jar" | grep -E '/Prediction(\$.*)?\.class$'); do echo "@@ $n"; javap -cp "$jar" "${n%.class}" | sed 's/^ */@ /'; done

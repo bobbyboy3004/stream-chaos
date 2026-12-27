@@ -1,5 +1,6 @@
 package com.bobbyboy.streamchaos.events;
 
+import com.bobbyboy.streamchaos.compat.Compat;
 import com.google.gson.*;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
@@ -61,7 +62,7 @@ public final class InventoryVault {
 			for (int i = 0; i < stacks.length; i++) {
 				int slot = saved.get(i).getAsJsonObject().get("slot").getAsInt();
 				if (slot < inv.getContainerSize() && inv.getItem(slot).isEmpty()) inv.setItem(slot, stacks[i]);
-				else inv.placeItemBackInInventory(stacks[i]);
+				else Compat.giveBack(p, stacks[i]);
 			}
 		} catch (Exception e) {
 			System.err.println("[Stream Chaos] Could not return the inventory. It is still saved in " + file + ": " + e);

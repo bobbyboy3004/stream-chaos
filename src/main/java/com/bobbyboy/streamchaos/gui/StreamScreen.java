@@ -1,5 +1,6 @@
 package com.bobbyboy.streamchaos.gui;
 
+import com.bobbyboy.streamchaos.compat.Compat;
 import com.bobbyboy.streamchaos.*;
 import com.bobbyboy.streamchaos.chat.Platform;
 import com.bobbyboy.streamchaos.compat.Draw;
@@ -81,10 +82,10 @@ public class StreamScreen extends BaseScreen {
 			engine.testMode = !engine.testMode && minecraft.level != null && Engine.allowed(minecraft);
 			rebuildWidgets();
 		});
-		button(left + 208, 186, 102, "Events...", "Turn events on or off, or try one right now", () -> minecraft.setScreen(new EventsScreen(this)));
-		button(left + 78, 210, 76, "Alerts...", "Donations and follows in the corner of your screen", () -> { StreamChaos.save(); minecraft.setScreen(new AlertsScreen(this)); });
+		button(left + 208, 186, 102, "Events...", "Turn events on or off, or try one right now", () -> Compat.setScreen(new EventsScreen(this)));
+		button(left + 78, 210, 76, "Alerts...", "Donations and follows in the corner of your screen", () -> { StreamChaos.save(); Compat.setScreen(new AlertsScreen(this)); });
 		button(left, 210, 76, "Stop all", "Panic button! Ends every event and clears every card.", () -> engine.stopEverything(minecraft));
-		button(left + 156, 210, 76, "Chaos...", "Sizes, super chaos and donor powers", () -> { StreamChaos.save(); minecraft.setScreen(new ChaosScreen(this)); });
+		button(left + 156, 210, 76, "Chaos...", "Sizes, super chaos and donor powers", () -> { StreamChaos.save(); Compat.setScreen(new ChaosScreen(this)); });
 		button(left + 234, 210, 76, "Done", "Save and go back", this::onClose);
 	}
 
@@ -108,7 +109,7 @@ public class StreamScreen extends BaseScreen {
 		StreamChaos.save();
 		if (chatChanged && minecraft.level != null) engine.reconnect();
 		chatChanged = false;
-		minecraft.setScreen(parent);
+		Compat.setScreen(parent);
 	}
 
 	abstract static class Slider extends AbstractSliderButton {

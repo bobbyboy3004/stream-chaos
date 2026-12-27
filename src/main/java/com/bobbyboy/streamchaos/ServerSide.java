@@ -1,5 +1,6 @@
 package com.bobbyboy.streamchaos;
 
+import com.bobbyboy.streamchaos.compat.Compat;
 import com.bobbyboy.streamchaos.events.*;
 import java.util.*;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -39,7 +40,7 @@ final class ServerSide {
 			if (!(held.getItem() instanceof BlockItem)) return InteractionResult.PASS;
 			boolean opensMenu = world.getBlockState(hit.getBlockPos()).getMenuProvider(world, hit.getBlockPos()) != null;
 			if (opensMenu && !p.isShiftKeyDown()) return InteractionResult.PASS; // chests and furnaces still open
-			p.drop(held.split(1), true);
+			Compat.drop(p, held.split(1));
 			return InteractionResult.FAIL;
 		});
 	}

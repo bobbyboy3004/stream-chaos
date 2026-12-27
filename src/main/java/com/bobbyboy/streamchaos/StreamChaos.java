@@ -49,7 +49,7 @@ public class StreamChaos implements ClientModInitializer {
 		ClientPlayerBlockBreakEvents.AFTER.register((world, player, pos, state) -> Secrets.mined(Minecraft.getInstance()));
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
 			if (screen instanceof OptionsScreen)
-				Compat.widgets(screen).add(Button.builder(Component.literal("Stream..."), b -> client.setScreen(new StreamScreen(screen)))
+				Compat.widgets(screen).add(Button.builder(Component.literal("Stream..."), b -> Compat.setScreen(new StreamScreen(screen)))
 						.bounds(width - 86, 6, 80, 20).build());
 		});
 	}

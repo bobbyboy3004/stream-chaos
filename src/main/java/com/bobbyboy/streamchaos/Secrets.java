@@ -1,5 +1,6 @@
 package com.bobbyboy.streamchaos;
 
+import com.bobbyboy.streamchaos.compat.Compat;
 import java.util.Random;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -94,7 +95,7 @@ public final class Secrets {
 			else if (RANDOM.nextInt(100) < chance) waiting = other();
 		}
 		// Only when it's fair: standing on the ground, no menu open, and no other event messing with you
-		if (waiting != null && calm && player.isAlive() && player.onGround() && !player.isPassenger() && !player.isInWater() && client.screen == null) begin(client, waiting);
+		if (waiting != null && calm && player.isAlive() && player.onGround() && !player.isPassenger() && !player.isInWater() && Compat.screen() == null) begin(client, waiting);
 	}
 
 	private static Secret other() {

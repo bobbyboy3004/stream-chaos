@@ -1,5 +1,6 @@
 package com.bobbyboy.streamchaos;
 
+import com.bobbyboy.streamchaos.compat.Compat;
 import com.bobbyboy.streamchaos.chat.Alert;
 import com.bobbyboy.streamchaos.chat.ChatSource;
 import com.bobbyboy.streamchaos.chat.Platform;
@@ -9,7 +10,6 @@ import com.bobbyboy.streamchaos.events.Events;
 import java.util.*;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
@@ -127,7 +127,7 @@ public final class Engine implements ChatSource.Listener {
 		if (!inWorld) toldAboutServers = false;
 		if (!inWorld || !allowed(client)) {
 			if (inWorld && !toldAboutServers && !config.platforms.isEmpty()) {
-				client.player.displayClientMessage(Component.literal("[Stream Chaos] This mod is off on servers. It works in singleplayer and in worlds you open to friends."), false);
+				Compat.tell(client.player, Component.literal("[Stream Chaos] This mod is off on servers. It works in singleplayer and in worlds you open to friends."));
 				toldAboutServers = true;
 			}
 			Alerts.clear();
@@ -427,6 +427,6 @@ public final class Engine implements ChatSource.Listener {
 	}
 
 	static void sound(Minecraft client, String id, float pitch) {
-		client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace(id)), pitch));
+		client.getSoundManager().play(Compat.uiSound(SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace(id)), pitch));
 	}
 }

@@ -1,5 +1,6 @@
 package com.bobbyboy.streamchaos.gui;
 
+import com.bobbyboy.streamchaos.compat.Compat;
 import com.bobbyboy.streamchaos.*;
 import com.bobbyboy.streamchaos.events.ChaosEvent;
 import com.bobbyboy.streamchaos.events.Events;
@@ -39,7 +40,7 @@ public class EventsScreen extends BaseScreen {
 			Button go = button(x + 119, y, 34, hell == 0 ? "Try" : "Hell", "Make this happen right now", () -> {
 				StreamChaos.save();
 				StreamChaos.ENGINE.trigger(minecraft, e, hell);
-				minecraft.setScreen(null);
+				Compat.setScreen(null);
 			});
 			go.active = minecraft.level != null && Engine.allowed(minecraft) && (e.client || minecraft.getSingleplayerServer() != null);
 		}
@@ -55,6 +56,6 @@ public class EventsScreen extends BaseScreen {
 
 	@Override public void onClose() {
 		StreamChaos.save();
-		minecraft.setScreen(parent);
+		Compat.setScreen(parent);
 	}
 }

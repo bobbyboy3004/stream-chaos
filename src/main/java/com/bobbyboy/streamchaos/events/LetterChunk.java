@@ -1,5 +1,6 @@
 package com.bobbyboy.streamchaos.events;
 
+import com.bobbyboy.streamchaos.compat.Compat;
 import com.bobbyboy.streamchaos.ClientFx;
 import java.util.*;
 import net.minecraft.ChatFormatting;
@@ -50,8 +51,8 @@ final class LetterChunk {
 			ClientFx.letter = "";
 			BlockPos feet = BlockPos.containing(p.getX(), p.getY() - 0.2, p.getZ());
 			boolean safe = first(world.getBlockState(feet).getBlock()) == letter;
-			p.displayClientMessage(safe ? Component.literal("You found a " + letter + " block!").withStyle(ChatFormatting.GREEN)
-					: Component.literal("That's not a " + letter + " block...").withStyle(ChatFormatting.RED), true);
+			Compat.overlay(p, safe ? Component.literal("You found a " + letter + " block!").withStyle(ChatFormatting.GREEN)
+					: Component.literal("That's not a " + letter + " block...").withStyle(ChatFormatting.RED));
 			s.sound("entity.generic.explode", 1, 0.8f);
 		}
 		if (world == null) return;
